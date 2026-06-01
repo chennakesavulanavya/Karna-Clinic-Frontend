@@ -1,5 +1,5 @@
 const API =
-"http://localhost:8080/api/appointments";
+`${import.meta.env.VITE_API_URL}/api/appointments`;
 
 export async function saveAppointment(
 appointmentData
@@ -60,7 +60,7 @@ export const uploadPaymentScreenshot = async (file) => {
   formData.append("file", file);
 
   const response = await fetch(
-    "http://localhost:8080/api/appointments/upload-screenshot",
+    `${import.meta.env.VITE_API_URL}/api/appointments/upload-screenshot`,
     {
       method: "POST",
       body: formData,
@@ -91,7 +91,7 @@ export const uploadMedicalReports =
 
     const response =
       await fetch(
-        "http://localhost:8080/api/appointments/upload-medical-reports",
+        `${import.meta.env.VITE_API_URL}/api/appointments/upload-medical-reports`,
         {
           method: "POST",
           body: formData,

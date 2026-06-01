@@ -16,7 +16,7 @@ export default function AdminLogin() {
       setLoading(true);
 
       const response = await fetch(
-        "http://localhost:8080/api/admin/settings/login",
+        `${import.meta.env.VITE_API_URL}/api/admin/settings/login`,
         {
           method: "POST",
           headers: {

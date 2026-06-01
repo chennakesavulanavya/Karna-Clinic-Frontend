@@ -188,7 +188,7 @@ export default function ManageAppointments() {
                       <button
                         onClick={() =>
                           setSelectedImage(
-                            `http://localhost:8080/uploads/payments/${item.paymentScreenshot}`,
+                            `${import.meta.env.VITE_API_URL}/uploads/payments/${item.paymentScreenshot}`,
                           )
                         }
                         className="
@@ -220,7 +220,7 @@ export default function ManageAppointments() {
                               .split(",")
                               .map(
                                 (file) =>
-                                  `http://localhost:8080/uploads/medical-reports/${file.trim()}`,
+                                  `${import.meta.env.VITE_API_URL}/uploads/medical-reports/${file.trim()}`,
                               ),
                           )
                         }

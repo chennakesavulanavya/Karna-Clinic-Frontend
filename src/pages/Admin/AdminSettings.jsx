@@ -21,7 +21,7 @@ export default function AdminSettings() {
   async function loadSettings() {
     try {
       const response = await fetch(
-        "http://localhost:8080/api/admin/settings"
+        `${import.meta.env.VITE_API_URL}/api/admin/settings`
       );
 
       const data = await response.json();
@@ -54,7 +54,7 @@ export default function AdminSettings() {
       setLoading(true);
 
       const response = await fetch(
-        "http://localhost:8080/api/admin/settings",
+        `${import.meta.env.VITE_API_URL}/api/admin/settings`,
         {
           method: "PUT",
           headers: {
