@@ -1,5 +1,5 @@
 const API_URL =
-`${import.meta.env.VITE_API_URL}/api/appointments`;
+`${import.meta.env.VITE_API_BASE_URL}/api/appointments`;
 
 export async function
 getDashboardStats() {
