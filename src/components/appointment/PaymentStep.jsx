@@ -9,9 +9,10 @@ import { useNavigate } from "react-router-dom";
 
 import {
   saveAppointment,
-  uploadPaymentScreenshot,
   uploadMedicalReports,
 } from "@/services/appointmentService";
+
+import { createOrder, verifyPayment } from "@/services/paymentService";
 
 export default function PaymentStep({ prevStep }) {
   const { appointmentData } = useAppointment();
@@ -19,8 +20,6 @@ export default function PaymentStep({ prevStep }) {
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
-
-  const [paymentScreenshot, setPaymentScreenshot] = useState(null);
 
   const consultationFee = 350;
 
@@ -31,98 +30,146 @@ export default function PaymentStep({ prevStep }) {
     appointmentData?.appointment_date ||
     null;
 
-  function handleScreenshotUpload(event) {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    setPaymentScreenshot(file);
-  }
-
   async function handlePayment() {
     try {
       setLoading(true);
 
-      if (!paymentScreenshot) {
-        alert("Please upload payment screenshot to proceed.");
-        return;
-      }
+      const order = await createOrder(consultationFee);
 
-      // Upload payment screenshot
-      const uploadedFileName = await uploadPaymentScreenshot(paymentScreenshot);
+      const options = {
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
 
-      // Upload medical reports
-      let uploadedMedicalReports = [];
+        amount: order.amount * 100,
 
-      if (appointmentData?.reports && appointmentData.reports.length > 0) {
-        uploadedMedicalReports = await uploadMedicalReports(
-          appointmentData.reports,
+        currency: order.currency,
+
+        name: "Karna Clinic",
+
+        description: "Consultation Fee",
+
+        order_id: order.orderId,
+
+        prefill: {
+          name: appointmentData?.fullName || "",
+
+          email: appointmentData?.email || "",
+
+          contact: appointmentData?.phone || "",
+        },
+
+        theme: {
+          color: "#16a34a",
+        },
+
+        handler: async function (response) {
+          try {
+            const verified = await verifyPayment(
+              response.razorpay_order_id,
+              response.razorpay_payment_id,
+              response.razorpay_signature,
+            );
+
+            if (!verified) {
+              setLoading(false);
+              alert("Payment verification failed.");
+              return;
+            }
+
+            let uploadedMedicalReports = [];
+
+            if (
+              appointmentData?.reports &&
+              appointmentData.reports.length > 0
+            ) {
+              uploadedMedicalReports = await uploadMedicalReports(
+                appointmentData.reports,
+              );
+            }
+
+            const appointmentId = `KC-${Date.now()}`;
+
+            const doctorWhatsapp = "https://wa.me/918555866631";
+
+            const finalAppointment = {
+              appointmentId,
+
+              fullName: appointmentData?.fullName,
+
+              age: Number(appointmentData?.age),
+
+              phone: appointmentData?.phone,
+
+              email: appointmentData?.email,
+
+              issue: appointmentData?.issue || "",
+
+              investigations: appointmentData?.investigations || "",
+
+              appointmentDate: selectedDate || "",
+
+              slot: appointmentData?.slot,
+
+              consent: true,
+
+              paymentStatus: "SUCCESS",
+
+              paymentAmount: consultationFee,
+
+              paymentId: response.razorpay_payment_id,
+
+              paymentScreenshot: "",
+
+              medicalReports: uploadedMedicalReports.join(","),
+
+              doctorWhatsapp,
+
+              status: "BOOKED",
+
+              bookedAt: new Date().toISOString(),
+            };
+
+            const savedAppointment = await saveAppointment(finalAppointment);
+
+            const successData = {
+              ...finalAppointment,
+              ...(savedAppointment || {}),
+            };
+
+            successData.appointmentDate = finalAppointment.appointmentDate;
+
+            localStorage.setItem("appointment", JSON.stringify(successData));
+
+            setLoading(false);
+
+            navigate("/success/appointment");
+          } catch (error) {
+            console.error(error);
+            setLoading(false);
+
+            alert("Appointment save failed after payment.");
+          }
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+
+      razorpay.on("payment.failed", function (response) {
+        console.error("Payment Failed:", response);
+
+        alert(
+          response.error?.description || "Payment failed. Please try again.",
         );
-      }
 
-      const appointmentId = `KC-${Date.now()}`;
+        setLoading(false);
+      });
 
-      const paymentId = `PAY-${Date.now()}`;
-
-      const doctorWhatsapp = "https://wa.me/918555866631";
-
-      const finalAppointment = {
-        appointmentId,
-
-        fullName: appointmentData?.fullName,
-
-        age: Number(appointmentData?.age),
-
-        phone: appointmentData?.phone,
-
-        email: appointmentData?.email,
-
-        issue: appointmentData?.issue || "",
-
-        investigations: appointmentData?.investigations || "",
-
-        appointmentDate: selectedDate || "",
-
-        slot: appointmentData?.slot,
-
-        consent: true,
-
-        paymentStatus: "SUCCESS",
-
-        paymentAmount: consultationFee,
-
-        paymentScreenshot: uploadedFileName || "",
-
-        // NEW FIELD
-        medicalReports: uploadedMedicalReports.join(","),
-
-        paymentId,
-
-        doctorWhatsapp,
-
-        status: "BOOKED",
-
-        bookedAt: new Date().toISOString(),
-      };
-
-      const response = await saveAppointment(finalAppointment);
-
-      const successData = {
-        ...finalAppointment,
-        ...(response || {}),
-      };
-
-      successData.appointmentDate = finalAppointment.appointmentDate;
-
-      localStorage.setItem("appointment", JSON.stringify(successData));
-
-      navigate("/success/appointment");
+      razorpay.open();
     } catch (error) {
       console.error(error);
 
-      alert("Unable to save appointment. Check backend connection.");
-    } finally {
       setLoading(false);
+
+      alert("Unable to initiate Razorpay payment.");
     }
   }
 
@@ -156,7 +203,7 @@ export default function PaymentStep({ prevStep }) {
           mt-3
           "
         >
-          Complete payment and upload screenshot to confirm your appointment.
+          Complete your secure online payment to confirm your appointment.
         </p>
       </div>
 
@@ -239,65 +286,24 @@ export default function PaymentStep({ prevStep }) {
 
         <div
           className="
-          border
-          rounded-xl
-          p-5
-          bg-muted
-          "
+  border
+  rounded-xl
+  p-5
+  bg-muted
+  "
         >
-          <p
-            className="
-            text-sm
-            text-muted-foreground
-            "
-          >
-            UPI ID
-          </p>
+          <p className="font-medium">Secure payment powered by Razorpay</p>
 
           <p
             className="
-            font-bold
-            text-lg
-            break-all
-            "
+    text-sm
+    text-muted-foreground
+    mt-2
+    "
           >
-            8555866631-cf61@ybl
+            Pay using UPI, Cards, Net Banking or Wallets.
           </p>
         </div>
-
-        <div className="space-y-3">
-          <label
-            className="
-            block
-            font-medium
-            "
-          >
-            Upload Payment Screenshot
-          </label>
-
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleScreenshotUpload}
-            className="
-            w-full
-            border
-            rounded-lg
-            p-3
-            "
-          />
-        </div>
-
-        {paymentScreenshot && (
-          <p
-            className="
-            text-green-600
-            font-medium
-            "
-          >
-            Selected: {paymentScreenshot.name}
-          </p>
-        )}
       </div>
 
       {/* PAYMENT STATUS */}
@@ -325,7 +331,7 @@ export default function PaymentStep({ prevStep }) {
             font-semibold
             "
           >
-            Verification Required
+            Secure Razorpay Payment
           </p>
 
           <p
@@ -333,8 +339,8 @@ export default function PaymentStep({ prevStep }) {
             text-sm
             "
           >
-            Upload payment screenshot. The clinic will verify your payment
-            before confirming consultation.
+            Your payment is verified automatically through Razorpay before your
+            appointment is confirmed.
           </p>
         </div>
       </div>
@@ -350,11 +356,10 @@ export default function PaymentStep({ prevStep }) {
           Previous
         </Button>
 
-        <Button
-          onClick={handlePayment}
-          disabled={loading || !paymentScreenshot}
-        >
-          {loading ? "Submitting..." : "Submit Appointment"}
+        <Button onClick={handlePayment} disabled={loading}>
+          {loading
+            ? "Opening Payment...."
+            : `Pay ₹${consultationFee} & Book Appointment`}
         </Button>
       </div>
     </div>
