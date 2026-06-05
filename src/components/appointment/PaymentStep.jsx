@@ -61,6 +61,40 @@ export default function PaymentStep({ prevStep }) {
           color: "#16a34a",
         },
 
+        method: {
+          upi: true,
+          card: true,
+          netbanking: true,
+          wallet: true,
+        },
+
+        config: {
+          display: {
+            blocks: {
+              upi: {
+                name: "Pay using UPI",
+                instruments: [
+                  {
+                    method: "upi",
+                  },
+                ],
+              },
+            },
+
+            sequence: ["block.upi"],
+
+            preferences: {
+              show_default_blocks: true,
+            },
+          },
+        },
+
+        modal: {
+          ondismiss: function () {
+            setLoading(false);
+          },
+        },
+
         handler: async function (response) {
           try {
             const verified = await verifyPayment(
