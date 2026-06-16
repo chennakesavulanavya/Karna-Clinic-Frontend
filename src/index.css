@@ -3,6 +3,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+html,
+body,
+#root {
+  width: 100%;
+  overflow-x: hidden;
+}
+
 * {
   transition:
     background-color 0.25s ease,
@@ -196,4 +203,29 @@ body {
   body * {
     page-break-inside: avoid !important;
   }
+}
+
+/*Calendar overrides for dark mode*/
+
+.dark .react-calendar {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+}
+
+.dark .react-calendar__tile {
+  color: hsl(var(--foreground));
+}
+
+.dark .react-calendar__navigation button {
+  color: hsl(var(--foreground));
+}
+
+.dark .react-calendar__tile--active {
+  background: hsl(var(--primary));
+  color: white;
+}
+
+.dark .react-calendar__tile:hover {
+  background: hsl(var(--accent));
 }

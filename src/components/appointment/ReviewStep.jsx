@@ -1,13 +1,18 @@
 import { Button } from "@/components/ui/button";
 import { useAppointment } from "@/hooks/useAppointment";
 
-export default function ReviewStep({
-  prevStep,
-  nextStep,
-}) {
+export default function ReviewStep({ prevStep, nextStep }) {
   const { appointmentData } = useAppointment();
 
   const handleContinuePayment = () => {
+    if (
+      !appointmentData.selectedDoctorId ||
+      !appointmentData.slot ||
+      !appointmentData.appointmentDate
+    ) {
+      alert("Please complete appointment details before payment.");
+      return;
+    }
     nextStep();
   };
 
@@ -76,25 +81,13 @@ export default function ReviewStep({
           gap-6
           "
         >
-          <Info
-            label="Full Name"
-            value={appointmentData.fullName}
-          />
+          <Info label="Full Name" value={appointmentData.fullName} />
 
-          <Info
-            label="Age"
-            value={appointmentData.age}
-          />
+          <Info label="Age" value={appointmentData.age} />
 
-          <Info
-            label="Phone Number"
-            value={appointmentData.phone}
-          />
+          <Info label="Phone Number" value={appointmentData.phone} />
 
-          <Info
-            label="Email Address"
-            value={appointmentData.email}
-          />
+          <Info label="Email Address" value={appointmentData.email} />
         </div>
       </div>
 
@@ -120,11 +113,7 @@ export default function ReviewStep({
         </h3>
 
         <div className="space-y-5">
-
-          <Info
-            label="Issue Description"
-            value={appointmentData.issue}
-          />
+          <Info label="Issue Description" value={appointmentData.issue} />
 
           <Info
             label="Previous Investigations"
@@ -139,34 +128,54 @@ export default function ReviewStep({
                 : "No files uploaded"
             }
           />
-
         </div>
       </div>
 
       {/* SLOT */}
 
+      {/* APPOINTMENT DETAILS */}
+
       <div
         className="
-        border
-        border-border
-        rounded-2xl
-        p-6
-        "
+  border
+  border-border
+  rounded-2xl
+  p-6
+  "
       >
         <h3
           className="
-          text-2xl
-          font-semibold
-          mb-4
-          text-foreground
-          "
+    text-2xl
+    font-semibold
+    mb-5
+    text-foreground
+    "
         >
-          Appointment Slot
+          Appointment Details
         </h3>
 
-        <p className="text-foreground">
-          {appointmentData.slot || "No slot selected"}
-        </p>
+        <div
+          className="
+    grid
+    grid-cols-1
+    md:grid-cols-2
+    gap-6
+    "
+        >
+          <Info label="Doctor" value={appointmentData.selectedDoctorName} />
+
+          <Info
+            label="Specialization"
+            value={appointmentData.selectedDoctorSpecialization}
+          />
+
+          <Info
+            label="Appointment Date"
+            value={appointmentData.appointmentDate}
+          />
+
+          <Info label="Time Slot" value={appointmentData.slot} />
+        </div>
       </div>
 
       {/* CONSENT */}
@@ -201,30 +210,46 @@ export default function ReviewStep({
 
       <div
         className="
-        border
-        border-green-500/30
-        bg-green-500/10
-        rounded-2xl
-        p-5
-        "
+  border
+  border-green-500/20
+  bg-green-500/10
+  rounded-2xl
+  p-6
+  "
       >
-        <p
+        <div className="flex justify-between">
+          <span className="font-medium">Consultation Fee</span>
+
+          <span className="font-bold">
+            ₹{appointmentData.consultationFee || 350}
+          </span>
+        </div>
+
+        <div
           className="
-          text-green-500
-          font-medium
-          "
+    mt-4
+    pt-4
+    border-t
+    border-green-500/20
+    flex
+    justify-between
+    text-lg
+    font-bold
+    "
         >
-          Consultation Fee: ₹350
-        </p>
+          <span>Total Amount</span>
+
+          <span>₹{appointmentData.consultationFee || 350}</span>
+        </div>
 
         <p
           className="
-          text-sm
-          text-muted-foreground
-          mt-1
-          "
+    text-sm
+    text-muted-foreground
+    mt-4
+    "
         >
-          Payment is required before confirming appointment.
+          Payment is required before confirming your appointment.
         </p>
       </div>
 
@@ -243,7 +268,6 @@ export default function ReviewStep({
         border-border
         "
       >
-
         <Button
           type="button"
           variant="outline"
@@ -265,19 +289,14 @@ export default function ReviewStep({
         >
           Continue To Payment
         </Button>
-
       </div>
-
     </div>
   );
 }
 
 function Info({ label, value }) {
-
   return (
-
     <div>
-
       <p
         className="
         text-sm
@@ -295,9 +314,6 @@ function Info({ label, value }) {
       >
         {value || "N/A"}
       </p>
-
     </div>
-
   );
-
 }

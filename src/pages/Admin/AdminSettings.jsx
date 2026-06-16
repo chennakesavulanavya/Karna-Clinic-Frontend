@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import AdminLayout from "@/layouts/AdminLayout";
 
 export default function AdminSettings() {
   const navigate = useNavigate();
@@ -87,12 +88,13 @@ export default function AdminSettings() {
   }
 
   return (
-    <div
-      className="
-      min-h-screen
-      bg-white
-      dark:bg-black
-      text-black
+    <AdminLayout>
+      <div
+        className="
+        min-h-screen
+        bg-white
+        dark:bg-black
+        text-black
       dark:text-white
       p-8
       "
@@ -259,5 +261,6 @@ export default function AdminSettings() {
         </div>
       </div>
     </div>
+  </AdminLayout>
   );
 }

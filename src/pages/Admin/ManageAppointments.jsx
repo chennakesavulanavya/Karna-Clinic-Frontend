@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-
+import AdminLayout from "@/layouts/AdminLayout";
 import {
   getAllAppointments,
   updateAppointmentStatus,
@@ -45,8 +45,9 @@ export default function ManageAppointments() {
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-8">
-      {/* Header */}
+    <AdminLayout>
+      <div className="min-h-screen bg-background text-foreground p-8">
+        {/* Header */}
 
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
         <div className="flex items-center gap-4">
@@ -485,5 +486,6 @@ export default function ManageAppointments() {
         </div>
       )}
     </div>
+    </AdminLayout>
   );
 }

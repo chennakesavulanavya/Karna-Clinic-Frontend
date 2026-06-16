@@ -14,11 +14,18 @@ import ManageAppointments from "@/pages/Admin/ManageAppointments";
 import AdminLogin from "@/pages/Admin/AdminLogin";
 import AdminProtectedRoute from "@/pages/Admin/AdminProtectedRoute";
 import AdminSettings from "@/pages/Admin/AdminSettings";
+import ManageDoctors from "@/pages/Admin/ManageDoctors";
+
+import TermsAndConditions from "@/pages/TermsAndConditions/TermsAndConditions";
+import PrivacyPolicy from "@/pages/PrivacyPolicy/PrivacyPolicy";
+import RefundPolicy from "@/pages/RefundPolicy/RefundPolicy";
+import ContactUs from "@/pages/ContactUs/ContactUs";
 
 function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
+
         {/* PUBLIC ROUTES */}
 
         <Route
@@ -38,9 +45,29 @@ function AppRoutes() {
 
         <Route
           path="/success/appointment"
-          element={
-            <AppointmentSuccess />
-          }
+          element={<AppointmentSuccess />}
+        />
+
+        {/* LEGAL ROUTES */}
+
+        <Route
+          path="/terms-and-conditions"
+          element={<TermsAndConditions />}
+        />
+
+        <Route
+          path="/privacy-policy"
+          element={<PrivacyPolicy />}
+        />
+
+        <Route
+          path="/refund-policy"
+          element={<RefundPolicy />}
+        />
+
+        <Route
+          path="/contact-us"
+          element={<ContactUs />}
         />
 
         {/* ADMIN LOGIN */}
@@ -78,6 +105,16 @@ function AppRoutes() {
             </AdminProtectedRoute>
           }
         />
+
+        <Route
+          path="/admin/doctors"
+          element={
+            <AdminProtectedRoute>
+              <ManageDoctors />
+            </AdminProtectedRoute>
+          }
+        />
+
       </Routes>
     </BrowserRouter>
   );
