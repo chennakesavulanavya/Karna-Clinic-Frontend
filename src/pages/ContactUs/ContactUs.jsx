@@ -24,20 +24,6 @@ export default function ContactUs() {
             <strong>Email:</strong> sravsvr2023@gmail.com
           </p>
 
-          <a
-            href="https://www.instagram.com/karna_clinic?igsh=ZWh1M2lqeHVsMW1m"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="
-        text-slate-300
-        hover:text-primary
-        transition-colors
-        font-medium
-      "
-          >
-            Follow us on Instagram
-          </a>
-
           <p>
             <strong>Location:</strong> Ananthapur, Andhra Pradesh, India
           </p>
