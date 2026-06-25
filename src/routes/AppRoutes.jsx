@@ -20,10 +20,12 @@ import TermsAndConditions from "@/pages/TermsAndConditions/TermsAndConditions";
 import PrivacyPolicy from "@/pages/PrivacyPolicy/PrivacyPolicy";
 import RefundPolicy from "@/pages/RefundPolicy/RefundPolicy";
 import ContactUs from "@/pages/ContactUs/ContactUs";
+import Analytics from "@/components/Analytics";
 
 function AppRoutes() {
   return (
     <BrowserRouter>
+    <Analytics />
       <Routes>
 
         {/* PUBLIC ROUTES */}
