@@ -12,8 +12,28 @@ import {
   uploadMedicalReports,
 } from "@/services/appointmentService";
 
-import { createOrder, getPaymentStatus } from "@/services/paymentService";
-import { load } from "@cashfreepayments/cashfree-js";
+import { createOrder, verifyPayment } from "@/services/paymentService";
+
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (document.getElementById("razorpay-sdk")) {
+      resolve(true);
+      return;
+    }
+
+    const script = document.createElement("script");
+
+    script.id = "razorpay-sdk";
+
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+
+    script.onload = () => resolve(true);
+
+    script.onerror = () => resolve(false);
+
+    document.body.appendChild(script);
+  });
+};
 
 export default function PaymentStep({ prevStep }) {
   const { appointmentData } = useAppointment();
@@ -35,6 +55,14 @@ export default function PaymentStep({ prevStep }) {
     try {
       setLoading(true);
 
+      const scriptLoaded = await loadRazorpayScript();
+
+      if (!scriptLoaded) {
+        alert("Unable to load Razorpay SDK.");
+        setLoading(false);
+        return;
+      }
+
       const order = await createOrder(
         consultationFee,
         appointmentData?.fullName,
@@ -42,115 +70,182 @@ export default function PaymentStep({ prevStep }) {
         appointmentData?.phone,
       );
 
-      const cashfree = await load({
-        mode: "sandbox",
-      });
+      const options = {
+        key: order.razorpayKey,
 
-      const result = await cashfree.checkout({
-        paymentSessionId: order.paymentSessionId,
-        redirectTarget: "_modal",
-      });
+        amount: order.amount * 100,
 
-      if (result?.error) {
-        setLoading(false);
+        currency: order.currency,
 
-        alert(result.error.message || "Payment Failed");
+        name: "Karna Clinic",
 
-        return;
-      }
+        description: "Online Consultation",
 
-      await new Promise((resolve) => setTimeout(resolve, 3000));
+        order_id: order.orderId,
 
-      const paymentStatusResponse = await getPaymentStatus(order.orderId);
+        prefill: {
+          name: appointmentData?.fullName,
+          email: appointmentData?.email,
+          contact: appointmentData?.phone,
+        },
 
-      if (paymentStatusResponse.paymentStatus !== "PAID") {
-        setLoading(false);
+        theme: {
+          color: "#0f766e",
+        },
+
+        readonly: {
+          email: true,
+          contact: true,
+        },
+
+        retry: {
+          enabled: true,
+          max_count: 3,
+        },
+
+        notes: {
+          patientName: appointmentData?.fullName,
+          consultationType: "Online Consultation",
+        },
+
+        handler: async function (response) {
+          try {
+            const verification = await verifyPayment({
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            });
+
+            if (verification !== "PAYMENT_VERIFIED") {
+              alert("Payment verification failed.");
+              setLoading(false);
+              return;
+            }
+
+            let uploadedMedicalReports = [];
+
+            if (
+              appointmentData?.reports &&
+              appointmentData.reports.length > 0
+            ) {
+              uploadedMedicalReports = await uploadMedicalReports(
+                appointmentData.reports,
+              );
+            }
+
+            const appointmentId = `KC-${Date.now()}`;
+
+            const doctorWhatsapp = "https://wa.me/918555866631";
+
+            const finalAppointment = {
+              appointmentId,
+
+              fullName: appointmentData?.fullName,
+
+              age: Number(appointmentData?.age),
+
+              phone: appointmentData?.phone,
+
+              email: appointmentData?.email,
+
+              issue: appointmentData?.issue || "",
+
+              investigations: appointmentData?.investigations || "",
+
+              appointmentDate: selectedDate || "",
+
+              slot: appointmentData?.slot,
+
+              consent: true,
+
+              paymentStatus: "SUCCESS",
+
+              paymentAmount: consultationFee,
+
+              paymentId: response.razorpay_payment_id,
+
+              razorpayOrderId: response.razorpay_order_id,
+
+              paymentScreenshot: "",
+
+              doctorId: appointmentData?.selectedDoctorId,
+
+              doctorName: appointmentData?.selectedDoctorName,
+
+              specialization: appointmentData?.selectedDoctorSpecialization,
+
+              medicalReports: uploadedMedicalReports.join(","),
+
+              doctorWhatsapp,
+
+              status: "BOOKED",
+
+              bookedAt: new Date().toISOString(),
+            };
+
+            const savedAppointment = await saveAppointment(finalAppointment);
+
+            const successData = {
+              ...finalAppointment,
+              ...(savedAppointment || {}),
+            };
+
+            successData.appointmentDate = finalAppointment.appointmentDate;
+
+            localStorage.setItem("appointment", JSON.stringify(successData));
+
+            setLoading(false);
+
+            navigate("/success/appointment");
+          } catch (err) {
+            console.error("Verification Error : ", err);
+            if (err.response) {
+              console.error(err.response.data);
+            }
+            setLoading(false);
+
+            alert(
+              err?.response?.data ||
+                err?.message ||
+                "Unable to verify payment.",
+            );
+          }
+        },
+
+        modal: {
+          ondismiss: function () {
+            setLoading(false);
+          },
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+
+      razorpay.on("payment.failed", function (response) {
+        console.error("Payment Failed:", response);
 
         alert(
-          "Payment not completed. Please complete payment before booking appointment.",
+          response.error?.description || "Payment failed. Please try again.",
         );
 
-        return;
-      }
+        setLoading(false);
+      });
 
-      let uploadedMedicalReports = [];
-
-      if (appointmentData?.reports && appointmentData.reports.length > 0) {
-        uploadedMedicalReports = await uploadMedicalReports(
-          appointmentData.reports,
-        );
-      }
-
-      const appointmentId = `KC-${Date.now()}`;
-
-      const doctorWhatsapp = "https://wa.me/918555866631";
-
-      const finalAppointment = {
-        appointmentId,
-
-        fullName: appointmentData?.fullName,
-
-        age: Number(appointmentData?.age),
-
-        phone: appointmentData?.phone,
-
-        email: appointmentData?.email,
-
-        issue: appointmentData?.issue || "",
-
-        investigations: appointmentData?.investigations || "",
-
-        appointmentDate: selectedDate || "",
-
-        slot: appointmentData?.slot,
-
-        consent: true,
-
-        paymentStatus: "PAID",
-
-        paymentAmount: consultationFee,
-
-        paymentId: order.orderId,
-        cashfreeOrderId: order.orderId,
-
-        paymentScreenshot: "",
-
-        doctorId: appointmentData?.doctorId,
-
-        doctorName: appointmentData?.doctorName,
-
-        specialization: appointmentData?.specialization,
-
-        medicalReports: uploadedMedicalReports.join(","),
-
-        doctorWhatsapp,
-
-        status: "BOOKED",
-
-        bookedAt: new Date().toISOString(),
-      };
-
-      const savedAppointment = await saveAppointment(finalAppointment);
-
-      const successData = {
-        ...finalAppointment,
-        ...(savedAppointment || {}),
-      };
-
-      successData.appointmentDate = 
-      finalAppointment.appointmentDate;
-
-      localStorage.setItem("appointment", JSON.stringify(successData));
-
-      setLoading(false);
-
-      navigate("/success/appointment");
+      razorpay.open();
     } catch (error) {
-      console.error(error);
+      console.error("Payment Error : ", error);
+
+      if (error.response) {
+        console.error(error.response.data);
+      }
 
       setLoading(false);
 
-      alert("Unable to complete payment.");
+      alert(
+        error?.response?.data ||
+          error?.message ||
+          "Unable to complete payment.",
+      );
     }
   }
 
@@ -250,7 +345,7 @@ export default function PaymentStep({ prevStep }) {
           font-bold
           "
         >
-          UPI Payment
+          Secure Online Payment
         </h3>
 
         <p>Consultation Fee</p>
@@ -273,7 +368,7 @@ export default function PaymentStep({ prevStep }) {
   bg-muted
   "
         >
-          <p className="font-medium">Secure payment powered by Cashfree</p>
+          <p className="font-medium">Secure payment powered by Razorpay</p>
 
           <p
             className="
@@ -312,7 +407,7 @@ export default function PaymentStep({ prevStep }) {
             font-semibold
             "
           >
-            Secure Cashfree Payment
+            Secure Razorpay Payment
           </p>
 
           <p
@@ -320,7 +415,7 @@ export default function PaymentStep({ prevStep }) {
             text-sm
             "
           >
-            Your payment is verified automatically through Cashfree before your
+            Your payment is verified automatically through Razorpay before your
             appointment is confirmed.
           </p>
         </div>
@@ -339,7 +434,7 @@ export default function PaymentStep({ prevStep }) {
 
         <Button onClick={handlePayment} disabled={loading}>
           {loading
-            ? "Opening Payment...."
+            ? "Opening Razorpay..."
             : `Pay ₹${consultationFee} & Book Appointment`}
         </Button>
       </div>

@@ -1,30 +1,76 @@
 import axios from "axios";
 
-const API = import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 
-export const createOrder = async (
+const PAYMENT_API = `${API_BASE_URL}/api/payment`;
+
+/**
+ * Create Razorpay Order
+ */
+export async function createOrder(
   amount,
   customerName,
   customerEmail,
   customerPhone
-) => {
-  const response = await axios.post(
-    `${API}/api/payment/cashfree/create-order`,
-    {
-      amount,
-      customerName,
-      customerEmail,
-      customerPhone,
-    }
-  );
+) {
+  try {
+    const response = await axios.post(
+      `${PAYMENT_API}/create-order`,
+      {
+        amount,
+        customerName,
+        customerEmail,
+        customerPhone,
+      },
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
 
-  return response.data;
-};
+    return response.data;
+  } catch (error) {
+    console.error("Create Order Error:", error);
 
-export const getPaymentStatus = async (orderId) => {
-  const response = await axios.get(
-    `${API}/api/payment/cashfree/status/${orderId}`
-  );
+    throw (
+      error.response?.data ||
+      new Error("Unable to create Razorpay order.")
+    );
+  }
+}
 
-  return response.data;
-};
+/**
+ * Verify Razorpay Payment Signature
+ */
+export async function verifyPayment({
+  razorpayOrderId,
+  razorpayPaymentId,
+  razorpaySignature,
+}) {
+  try {
+    const response = await axios.post(
+      `${PAYMENT_API}/verify`,
+      {
+        razorpayOrderId,
+        razorpayPaymentId,
+        razorpaySignature,
+      },
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error("Payment Verification Error:", error);
+
+    throw (
+      error.response?.data ||
+      new Error("Payment verification failed.")
+    );
+  }
+}
