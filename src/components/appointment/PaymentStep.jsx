@@ -435,11 +435,22 @@ export default function PaymentStep({ prevStep }) {
         border-border
         "
       >
-        <Button variant="outline" onClick={prevStep}>
+        <Button
+        type="button" 
+        className="w-full sm:w-auto"
+        variant="outline" onClick={prevStep}>
           Previous
         </Button>
 
-        <Button onClick={handlePayment} disabled={loading}>
+        <Button
+        className="
+          w-full
+          sm:w-auto
+          bg-white
+          text-black
+          hover:bg-gray-200
+          " 
+        onClick={handlePayment} disabled={loading}>
           {loading
             ? "Opening Razorpay..."
             : `Pay ₹${consultationFee} & Book Appointment`}
