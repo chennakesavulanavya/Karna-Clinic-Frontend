@@ -425,7 +425,14 @@ export default function PaymentStep({ prevStep }) {
       <div
         className="
         flex
+        flex-col
+        sm:flex-row
         justify-between
+        items-center
+        gap-4
+        pt-6
+        border-t
+        border-border
         "
       >
         <Button variant="outline" onClick={prevStep}>
@@ -437,6 +444,8 @@ export default function PaymentStep({ prevStep }) {
             ? "Opening Razorpay..."
             : `Pay ₹${consultationFee} & Book Appointment`}
         </Button>
+
+        
       </div>
     </div>
   );
