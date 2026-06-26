@@ -1,18 +1,28 @@
 import axios from "axios";
 
-const API_URL = `${import.meta.env.VITE_API_BASE_URL}/api/doctors`;
+/*
+|--------------------------------------------------------------------------
+| AXIOS INSTANCE
+|--------------------------------------------------------------------------
+*/
+
 const api = axios.create({
   baseURL:
     import.meta.env.VITE_API_BASE_URL ||
     "http://localhost:8080",
+  timeout: 10000,
 });
+
+const API_URL = "/api/doctors";
+
 /*
 |--------------------------------------------------------------------------
 | GET ALL DOCTORS (ADMIN)
 |--------------------------------------------------------------------------
 */
+
 export const getAllDoctors = async () => {
-  const response = await axios.get(
+  const response = await api.get(
     `${API_URL}/admin/all`
   );
 
@@ -24,9 +34,43 @@ export const getAllDoctors = async () => {
 | GET AVAILABLE DOCTORS (PUBLIC)
 |--------------------------------------------------------------------------
 */
-export const getAvailableDoctors = async () => {
-  const response = await axios.get(
-    API_URL
+
+export const getAvailableDoctors =
+  async () => {
+    const response = await api.get(
+      API_URL
+    );
+
+    return response.data;
+  };
+
+/*
+|--------------------------------------------------------------------------
+| GET PUBLIC DOCTORS
+|--------------------------------------------------------------------------
+*/
+
+export const getPublicDoctors =
+  async () => {
+    const response = await api.get(
+      `${API_URL}/public`
+    );
+
+    return response.data;
+  };
+
+/*
+|--------------------------------------------------------------------------
+| CREATE DOCTOR
+|--------------------------------------------------------------------------
+*/
+
+export const createDoctor = async (
+  doctorData
+) => {
+  const response = await api.post(
+    `${API_URL}/admin`,
+    doctorData
   );
 
   return response.data;
@@ -34,15 +78,17 @@ export const getAvailableDoctors = async () => {
 
 /*
 |--------------------------------------------------------------------------
-| CREATE DOCTOR
+| UPDATE DOCTOR
 |--------------------------------------------------------------------------
 */
-export const createDoctor = async (
-  doctorData
+
+export const updateDoctor = async (
+  id,
+  doctor
 ) => {
-  const response = await axios.post(
-    `${API_URL}/admin`,
-    doctorData
+  const response = await api.put(
+    `${API_URL}/admin/${id}`,
+    doctor
   );
 
   return response.data;
@@ -53,10 +99,11 @@ export const createDoctor = async (
 | DELETE DOCTOR
 |--------------------------------------------------------------------------
 */
+
 export const deleteDoctor = async (
   doctorId
 ) => {
-  const response = await axios.delete(
+  const response = await api.delete(
     `${API_URL}/admin/${doctorId}`
   );
 
@@ -68,10 +115,11 @@ export const deleteDoctor = async (
 | TOGGLE DOCTOR STATUS
 |--------------------------------------------------------------------------
 */
+
 export const toggleDoctorStatus =
   async (id) => {
     const response = await api.put(
-      `/api/doctors/admin/${id}/toggle`
+      `${API_URL}/admin/${id}/toggle`
     );
 
     return response.data;
@@ -79,33 +127,17 @@ export const toggleDoctorStatus =
 
 /*
 |--------------------------------------------------------------------------
-| UPDATE DOCTOR
-|--------------------------------------------------------------------------
-*/
-export const updateDoctor = async (
-  id,
-  doctor
-) => {
-  const response = await api.put(
-    `/api/doctors/admin/${id}`,
-    doctor
-  );
-
-  return response.data;
-};
-
-/*
-|--------------------------------------------------------------------------
 | UPLOAD DOCTOR IMAGE
 |--------------------------------------------------------------------------
 */
+
 export const uploadDoctorImage =
   async (file) => {
     const formData = new FormData();
 
     formData.append("file", file);
 
-    const response = await axios.post(
+    const response = await api.post(
       `${API_URL}/admin/upload`,
       formData,
       {
@@ -118,9 +150,3 @@ export const uploadDoctorImage =
 
     return response.data.imageUrl;
   };
-
-export const getPublicDoctors = async () => {
-  const response = await api.get("/api/doctors/public");
-  return response.data;
-};
-

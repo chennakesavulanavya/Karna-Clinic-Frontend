@@ -229,3 +229,53 @@ body {
 .dark .react-calendar__tile:hover {
   background: hsl(var(--accent));
 }
+
+/* ===========================
+   Calendar Responsive Fix
+=========================== */
+
+.appointment-calendar {
+  width: 100%;
+  max-width: 100%;
+  border: none;
+  background: transparent;
+}
+
+.appointment-calendar .react-calendar__month-view__weekdays {
+  font-size: 0.8rem;
+}
+
+.appointment-calendar .react-calendar__month-view__days button {
+  min-height: 42px;
+}
+
+.appointment-calendar button {
+  font-size: 0.95rem;
+}
+
+@media (max-width: 640px) {
+
+  .appointment-calendar {
+    width: 100%;
+    font-size: 13px;
+  }
+
+  .appointment-calendar button {
+    padding: 6px;
+    min-height: 38px;
+  }
+
+  .appointment-calendar .react-calendar__navigation button {
+    min-width: 36px;
+    font-size: 16px;
+  }
+
+  .appointment-calendar .react-calendar__month-view__weekdays {
+    font-size: 11px;
+  }
+
+  .appointment-calendar .react-calendar__month-view__days button {
+    min-height: 36px;
+  }
+
+}

@@ -1,8 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Calendar from "react-calendar";
 import "react-calendar/dist/Calendar.css";
-
-import { getAllDoctors } from "@/services/doctorService";
 
 import { Button } from "@/components/ui/button";
 
@@ -16,10 +14,13 @@ import {
 
 import { useAppointment } from "@/hooks/useAppointment";
 
-export default function SlotSelectionStep({ nextStep, prevStep }) {
+export default function SlotSelectionStep({
+  doctors = [],
+  loadingDoctors,
+  nextStep,
+  prevStep,
+}) {
   const { appointmentData, setAppointmentData } = useAppointment();
-
-  const [doctors, setDoctors] = useState([]);
 
   const [doctorOpen, setDoctorOpen] = useState(false);
   const [slotOpen, setSlotOpen] = useState(false);
@@ -33,30 +34,18 @@ export default function SlotSelectionStep({ nextStep, prevStep }) {
     imageUrl: "",
   };
 
+  const availableDoctors = [
+    adminDoctor,
+    ...doctors.filter(
+      (doctor) => doctor.available && doctor.id !== "admin-doctor",
+    ),
+  ];
+
   const [selectedDate, setSelectedDate] = useState(
     appointmentData?.appointmentDate
       ? new Date(appointmentData.appointmentDate)
       : new Date(),
   );
-
-  useEffect(() => {
-    async function loadDoctors() {
-      try {
-        const data = await getAllDoctors();
-
-        const availableDoctors = [
-          adminDoctor,
-          ...data.filter((doctor) => doctor.available === true),
-        ];
-
-        setDoctors(availableDoctors);
-      } catch (error) {
-        console.error("Failed to load doctors", error);
-      }
-    }
-
-    loadDoctors();
-  }, []);
 
   const slots = [];
 
@@ -73,7 +62,9 @@ export default function SlotSelectionStep({ nextStep, prevStep }) {
   }
 
   const handleDoctorSelect = (doctorId) => {
-    const doctor = doctors.find((item) => String(item.id) === String(doctorId));
+    const doctor = availableDoctors.find(
+      (item) => String(item.id) === String(doctorId),
+    );
 
     if (!doctor) return;
 
@@ -120,11 +111,14 @@ export default function SlotSelectionStep({ nextStep, prevStep }) {
         className="
       rounded-3xl
       bg-card
-      p-10
+      p-4
+      sm:p-6
+      lg:p-10
       border
       border-border
       shadow-lg
-      space-y-8
+      space-y-6
+      sm:space-y-8
       "
       >
         {/* HEADER */}
@@ -132,8 +126,9 @@ export default function SlotSelectionStep({ nextStep, prevStep }) {
         <div>
           <h2
             className="
-          text-4xl
-          md:text-5xl
+          text-3xl
+          sm:text-4xl
+          lg:text-5xl
           font-bold
           "
           >
@@ -157,16 +152,22 @@ export default function SlotSelectionStep({ nextStep, prevStep }) {
 
           <div
             className="
-      flex
-      justify-center
-      rounded-2xl
-      border
-      border-border
-      p-5
-      bg-card
-    "
+    flex
+    justify-center
+    rounded-2xl
+    border
+    border-border
+    bg-card
+    p-2
+    sm:p-5
+    overflow-x-auto
+  "
           >
-            <Calendar onChange={setSelectedDate} value={selectedDate} />
+            <Calendar
+              onChange={setSelectedDate}
+              value={selectedDate}
+              className="appointment-calendar"
+            />
           </div>
         </div>
 
@@ -212,13 +213,19 @@ export default function SlotSelectionStep({ nextStep, prevStep }) {
         shadow-2xl
       "
             >
-              {doctors.map((doctor) => (
-                <SelectItem key={doctor.id} value={String(doctor.id)}>
-                  {doctor.fullName}
-                  {" • "}
-                  {doctor.specialization}
-                </SelectItem>
-              ))}
+              {loadingDoctors ? (
+                <div className="p-3 text-center text-muted-foreground">
+                  Loading doctors...
+                </div>
+              ) : (
+                availableDoctors.map((doctor) => (
+                  <SelectItem key={doctor.id} value={String(doctor.id)}>
+                    {doctor.fullName}
+                    {" • "}
+                    {doctor.specialization}
+                  </SelectItem>
+                ))
+              )}
             </SelectContent>
           </Select>
         </div>
