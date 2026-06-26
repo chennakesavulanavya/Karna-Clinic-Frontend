@@ -52,10 +52,19 @@ export default function PaymentStep({ prevStep }) {
     null;
 
   async function handlePayment() {
+    if (loading) return;
     try {
       setLoading(true);
 
+      const timeout = setTimeout(() => {
+        setLoading(false);
+
+        alert("Server is taking longer than expected. Please try again.");
+      }, 30000);
+
       const scriptLoaded = await loadRazorpayScript();
+
+      clearTimeout(timeout);
 
       if (!scriptLoaded) {
         alert("Unable to load Razorpay SDK.");
@@ -81,12 +90,14 @@ export default function PaymentStep({ prevStep }) {
 
         description: "Online Consultation",
 
+        image: "https://karnaclinic.com/logo.png",
+
         order_id: order.orderId,
 
         prefill: {
           name: appointmentData?.fullName,
-          email: appointmentData?.email,
-          contact: appointmentData?.phone,
+          email: appointmentData?.email || "",
+          contact: appointmentData?.phone || "",
         },
 
         theme: {
@@ -101,6 +112,10 @@ export default function PaymentStep({ prevStep }) {
         retry: {
           enabled: true,
           max_count: 3,
+        },
+
+        external: {
+          wallets: ["paytm"],
         },
 
         notes: {
@@ -216,6 +231,9 @@ export default function PaymentStep({ prevStep }) {
           ondismiss: function () {
             setLoading(false);
           },
+          escape: false,
+          backdropclose: false,
+          animation: true,
         },
       };
 
@@ -436,27 +454,29 @@ export default function PaymentStep({ prevStep }) {
         "
       >
         <Button
-        type="button" 
-        className="w-full sm:w-auto"
-        variant="outline" onClick={prevStep}>
+          type="button"
+          className="w-full sm:w-auto"
+          variant="outline"
+          onClick={prevStep}
+        >
           Previous
         </Button>
 
         <Button
-        className="
+          className="
           w-full
           sm:w-auto
           bg-white
           text-black
           hover:bg-gray-200
-          " 
-        onClick={handlePayment} disabled={loading}>
+          "
+          onClick={handlePayment}
+          disabled={loading}
+        >
           {loading
-            ? "Opening Razorpay..."
+            ? "Preparing Secure Payment..."
             : `Pay ₹${consultationFee} & Book Appointment`}
         </Button>
-
-        
       </div>
     </div>
   );
