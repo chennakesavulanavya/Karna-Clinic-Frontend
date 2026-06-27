@@ -12,7 +12,6 @@ export default function ManageAppointments() {
 
   const [appointments, setAppointments] = useState([]);
   const [search, setSearch] = useState("");
-  const [selectedImage, setSelectedImage] = useState(null);
   const [selectedReports, setSelectedReports] = useState([]);
 
   async function loadAppointments() {
@@ -41,21 +40,21 @@ export default function ManageAppointments() {
   }
 
   const filteredAppointments = Array.isArray(appointments)
-  ? appointments.filter((item) =>
-      item.fullName?.toLowerCase().includes(search.toLowerCase())
-    )
-  : [];
+    ? appointments.filter((item) =>
+        item.fullName?.toLowerCase().includes(search.toLowerCase()),
+      )
+    : [];
 
   return (
     <AdminLayout>
       <div className="min-h-screen bg-background text-foreground p-8">
         {/* Header */}
 
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate("/admin/dashboard")}
-            className="
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => navigate("/admin/dashboard")}
+              className="
               flex
               items-center
               gap-2
@@ -67,20 +66,20 @@ export default function ManageAppointments() {
               hover:bg-blue-700
               transition
             "
-          >
-            <ArrowLeft size={18} />
-            Back
-          </button>
+            >
+              <ArrowLeft size={18} />
+              Back
+            </button>
 
-          <h1 className="text-4xl font-bold">Manage Appointments</h1>
-        </div>
+            <h1 className="text-4xl font-bold">Manage Appointments</h1>
+          </div>
 
-        <input
-          type="text"
-          placeholder="Search Patient"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="
+          <input
+            type="text"
+            placeholder="Search Patient"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="
             w-full
             md:w-72
             rounded-lg
@@ -91,13 +90,13 @@ export default function ManageAppointments() {
             placeholder:text-muted-foreground
             p-3
           "
-        />
-      </div>
+          />
+        </div>
 
-      {/* Table */}
+        {/* Table */}
 
-      <div
-        className="
+        <div
+          className="
           bg-card
           border
           border-border
@@ -105,129 +104,140 @@ export default function ManageAppointments() {
           rounded-xl
           p-6
         "
-      >
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b bg-muted">
-                <th className="p-3 text-left">Patient</th>
-                <th className="p-3 text-left">Phone</th>
-                <th className="p-3 text-left">Date</th>
-                <th className="p-3 text-left">Time</th>
-                <th className="p-3 text-left">Amount</th>
-                <th className="p-3 text-left">Payment</th>
-                <th className="p-3 text-left">Screenshot</th>
-                <th className="p-3 text-left">Reports</th>
-                <th className="p-3 text-left">Status</th>
-                <th className="p-3 text-left">Action</th>
-              </tr>
-            </thead>
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b bg-muted">
+                  <th className="p-3 text-left">Patient</th>
+                  <th className="p-3 text-left">Phone</th>
+                  <th className="p-3 text-left">Date</th>
+                  <th className="p-3 text-left">Time</th>
+                  <th className="p-3 text-left">Doctor</th>
 
-            <tbody>
-              {filteredAppointments.map((item) => (
-                <tr
-                  key={item.id}
-                  className="
+                  <th className="p-3 text-left">Amount</th>
+
+                  <th className="p-3 text-left">Payment Status</th>
+
+                  <th className="p-3 text-left">Transaction ID</th>
+
+                  <th className="p-3 text-left">Medical Reports</th>
+
+                  <th className="p-3 text-left">Appointment Status</th>
+                  <th className="p-3 text-left">Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {filteredAppointments.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="
                     border-b
                     hover:bg-muted/50
                     transition
                   "
-                >
-                  {/* Patient */}
+                  >
+                    {/* Patient */}
 
-                  <td className="p-3">
-                    <div>
-                      <p className="font-semibold">{item.fullName}</p>
+                    <td className="p-3">
+                      <div>
+                        <p className="font-semibold">{item.fullName}</p>
 
-                      <p className="text-sm text-muted-foreground">
-                        {item.email}
-                      </p>
-                    </div>
-                  </td>
+                        <p className="text-sm text-muted-foreground">
+                          {item.email}
+                        </p>
+                      </div>
+                    </td>
 
-                  {/* Phone */}
+                    {/* Phone */}
 
-                  <td className="p-3">{item.phone}</td>
+                    <td className="p-3">{item.phone}</td>
 
-                  {/* Date */}
+                    {/* Date */}
 
-                  <td className="p-3">{item.appointmentDate}</td>
+                    <td className="p-3">{item.appointmentDate}</td>
 
-                  {/* Time */}
+                    {/* Time */}
 
-                  <td className="p-3">{item.slot}</td>
+                    <td className="p-3">{item.slot}</td>
 
-                  {/* Amount */}
+                    <td className="p-3">
+                      <div className="font-medium">{item.doctorName}</div>
 
-                  <td className="p-3">₹{item.paymentAmount}</td>
+                      <div className="text-xs text-muted-foreground">
+                        ID :{item.doctorId}
+                      </div>
+                    </td>
 
-                  {/* Payment */}
+                    {/* Amount */}
 
-                  <td className="p-3">
-                    <span
-                      className={`
-                        px-3
-                        py-1
-                        rounded-full
-                        text-sm
-                        font-medium
-                        ${
-                          item.paymentStatus === "SUCCESS"
-                            ? "bg-green-100 text-green-700"
-                            : item.paymentStatus === "PENDING_VERIFICATION"
-                              ? "bg-yellow-100 text-yellow-700"
-                              : "bg-gray-100 text-gray-700"
-                        }
-                      `}
-                    >
-                      {item.paymentStatus}
-                    </span>
-                  </td>
+                    <td className="p-3">₹{item.paymentAmount}</td>
 
-                  {/* Screenshot */}
+                    {/* Payment */}
 
-                  <td className="p-3">
-                    {item.paymentScreenshot ? (
-                      <button
-                        onClick={() =>
-                          setSelectedImage(
-                            `${import.meta.env.VITE_API_BASE_URL}/uploads/payments/${item.paymentScreenshot}`,
-                          )
-                        }
-                        className="
-                          px-3
-                          py-1
-                          rounded-lg
-                          bg-blue-600
-                          text-white
-                          text-sm
-                          hover:bg-blue-700
-                          transition
-                        "
+                    <td className="p-3">
+                      <span
+                        className={`
+px-3
+py-1
+rounded-full
+text-sm
+font-semibold
+
+${
+  item.paymentStatus === "SUCCESS"
+    ? "bg-green-100 text-green-700"
+    : "bg-yellow-100 text-yellow-700"
+}
+`}
                       >
-                        View
-                      </button>
-                    ) : (
-                      <span className="text-muted-foreground">No File</span>
-                    )}
-                  </td>
+                        {item.paymentStatus}
+                      </span>
+                    </td>
 
-                  {/* Reports */}
+                    <td className="p-3">
+                      {item.paymentId ? (
+                        <div>
+                          <p className="font-semibold text-blue-600">
+                            {item.paymentId}
+                          </p>
 
-                  <td className="p-3">
-                    {item.medicalReports ? (
-                      <button
-                        onClick={() =>
-                          setSelectedReports(
-                            item.medicalReports
-                              .split(",")
-                              .map(
-                                (file) =>
-                                  `${import.meta.env.VITE_API_BASE_URL}/uploads/medical-reports/${file.trim()}`,
-                              ),
-                          )
-                        }
-                        className="
+                          <button
+                            onClick={() =>
+                              navigator.clipboard.writeText(item.paymentId)
+                            }
+                            className="
+mt-2
+text-xs
+underline
+text-primary
+"
+                          >
+                            Copy
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">N/A</span>
+                      )}
+                    </td>
+
+                    {/* Reports */}
+
+                    <td className="p-3">
+                      {item.medicalReports ? (
+                        <button
+                          onClick={() =>
+                            setSelectedReports(
+                              item.medicalReports
+                                .split(",")
+                                .map(
+                                  (file) =>
+                                    `${import.meta.env.VITE_API_BASE_URL}/uploads/medical-reports/${file.trim()}`,
+                                ),
+                            )
+                          }
+                          className="
         px-3
         py-1
         rounded-lg
@@ -237,20 +247,22 @@ export default function ManageAppointments() {
         hover:bg-purple-700
         transition
       "
-                      >
-                        View Reports(
-                        {item.medicalReports.split(",").length})
-                      </button>
-                    ) : (
-                      <span className="text-muted-foreground">No Reports</span>
-                    )}
-                  </td>
+                        >
+                          View Reports(
+                          {item.medicalReports.split(",").length})
+                        </button>
+                      ) : (
+                        <span className="text-muted-foreground">
+                          No Reports
+                        </span>
+                      )}
+                    </td>
 
-                  {/* Status */}
+                    {/* Status */}
 
-                  <td className="p-3">
-                    <span
-                      className={`
+                    <td className="p-3">
+                      <span
+                        className={`
                         px-3
                         py-1
                         rounded-full
@@ -263,19 +275,19 @@ export default function ManageAppointments() {
                               : "bg-red-100 text-red-700"
                         }
                       `}
-                    >
-                      {item.status}
-                    </span>
-                  </td>
+                      >
+                        {item.status}
+                      </span>
+                    </td>
 
-                  {/* Actions */}
+                    {/* Actions */}
 
-                  <td className="p-3">
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => changeStatus(item.id, "COMPLETED")}
-                        disabled={item.status === "COMPLETED"}
-                        className={`
+                    <td className="p-3">
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => changeStatus(item.id, "COMPLETED")}
+                          disabled={item.status === "COMPLETED"}
+                          className={`
                           px-4
                           py-2
                           rounded
@@ -286,14 +298,14 @@ export default function ManageAppointments() {
                               : "bg-green-600 hover:bg-green-700"
                           }
                         `}
-                      >
-                        Complete
-                      </button>
+                        >
+                          Complete
+                        </button>
 
-                      <button
-                        onClick={() => changeStatus(item.id, "CANCELLED")}
-                        disabled={item.status === "CANCELLED"}
-                        className={`
+                        <button
+                          onClick={() => changeStatus(item.id, "CANCELLED")}
+                          disabled={item.status === "CANCELLED"}
+                          className={`
                           px-4
                           py-2
                           rounded
@@ -304,79 +316,23 @@ export default function ManageAppointments() {
                               : "bg-red-600 hover:bg-red-700"
                           }
                         `}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Screenshot Modal */}
-
-      {selectedImage && (
-        <div
-          className="
-            fixed
-            inset-0
-            bg-black/80
-            flex
-            items-center
-            justify-center
-            z-50
-          "
-          onClick={() => setSelectedImage(null)}
-        >
-          <div
-            className="
-              bg-background
-              p-4
-              rounded-xl
-              max-w-4xl
-              w-full
-              border
-            "
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={selectedImage}
-              alt="Payment Screenshot"
-              className="
-                w-full
-                max-h-[80vh]
-                object-contain
-                rounded-lg
-              "
-            />
-
-            <div className="mt-4 text-center">
-              <button
-                onClick={() => setSelectedImage(null)}
-                className="
-                  bg-red-600
-                  text-white
-                  px-5
-                  py-2
-                  rounded-lg
-                  hover:bg-red-700
-                "
-              >
-                Close
-              </button>
-            </div>
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
-      )}
 
-      {/* Multiple Reports Modal */}
+        {/* Multiple Reports Modal */}
 
-      {selectedReports.length > 0 && (
-        <div
-          className="
+        {selectedReports.length > 0 && (
+          <div
+            className="
       fixed
       inset-0
       bg-black/80
@@ -385,10 +341,10 @@ export default function ManageAppointments() {
       justify-center
       z-50
     "
-          onClick={() => setSelectedReports([])}
-        >
-          <div
-            className="
+            onClick={() => setSelectedReports([])}
+          >
+            <div
+              className="
         bg-background
         p-6
         rounded-xl
@@ -398,81 +354,81 @@ export default function ManageAppointments() {
         max-h-[90vh]
         overflow-auto
       "
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2
-              className="
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2
+                className="
           text-2xl
           font-bold
           mb-6
         "
-            >
-              Patient Medical Reports
-            </h2>
+              >
+                Patient Medical Reports
+              </h2>
 
-            <div className="space-y-8">
-              {selectedReports.map((reportUrl, index) => (
-                <div
-                  key={index}
-                  className="
+              <div className="space-y-8">
+                {selectedReports.map((reportUrl, index) => (
+                  <div
+                    key={index}
+                    className="
                 border
                 rounded-lg
                 p-4
               "
-                >
-                  <h3
-                    className="
+                  >
+                    <h3
+                      className="
                   font-semibold
                   mb-3
                 "
-                  >
-                    Report {index + 1}
-                  </h3>
+                    >
+                      Report {index + 1}
+                    </h3>
 
-                  {reportUrl.toLowerCase().endsWith(".pdf") ? (
-                    <iframe
-                      src={reportUrl}
-                      title={`Report-${index}`}
-                      className="
+                    {reportUrl.toLowerCase().endsWith(".pdf") ? (
+                      <iframe
+                        src={reportUrl}
+                        title={`Report-${index}`}
+                        className="
                     w-full
                     h-[600px]
                     rounded-lg
                   "
-                    />
-                  ) : (
-                    <img
-                      src={reportUrl}
-                      alt={`Report-${index}`}
-                      className="
+                      />
+                    ) : (
+                      <img
+                        src={reportUrl}
+                        alt={`Report-${index}`}
+                        className="
                     w-full
                     max-h-[600px]
                     object-contain
                     rounded-lg
                   "
-                    />
-                  )}
+                      />
+                    )}
 
-                  <a
-                    href={reportUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="
+                    <a
+                      href={reportUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="
                   inline-block
                   mt-3
                   text-blue-600
                   underline
                 "
-                  >
-                    Open in New Tab
-                  </a>
-                </div>
-              ))}
-            </div>
+                    >
+                      Open in New Tab
+                    </a>
+                  </div>
+                ))}
+              </div>
 
-            <div className="mt-6 text-center">
-              <button
-                onClick={() => setSelectedReports([])}
-                className="
+              <div className="mt-6 text-center">
+                <button
+                  onClick={() => setSelectedReports([])}
+                  className="
             bg-red-600
             text-white
             px-6
@@ -480,14 +436,14 @@ export default function ManageAppointments() {
             rounded-lg
             hover:bg-red-700
           "
-              >
-                Close
-              </button>
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
     </AdminLayout>
   );
 }
