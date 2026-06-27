@@ -4,9 +4,54 @@ import { Button } from "@/components/ui/button";
 
 import { Link } from "react-router-dom";
 
+import { Helmet } from "react-helmet-async";
+
 function Home() {
   return (
     <MainLayout>
+      <Helmet>
+        <title>
+          Karna Clinic | Online Doctor Consultation & Appointment Booking
+        </title>
+
+        <meta
+          name="description"
+          content="Book online doctor consultations, schedule appointments, and receive quality healthcare services with Karna Clinic."
+        />
+
+        <meta
+          name="keywords"
+          content="Karna Clinic, karna clinic, karnaclinic, online doctor consultation, doctor appointment, medical clinic, healthcare, telemedicine"
+        />
+
+        <meta name="author" content="Karna Clinic" />
+
+        <meta name="robots" content="index,follow" />
+
+        <meta name="theme-color" content="#16a34a" />
+
+        <link rel="canonical" href="https://karnaclinic.com/" />
+
+        <meta
+          property="og:title"
+          content="Karna Clinic | Online Doctor Consultation"
+        />
+
+        <meta
+          property="og:description"
+          content="Book appointments online with experienced doctors at Karna Clinic."
+        />
+
+        <meta property="og:image" content="https://karnaclinic.com/logo.png" />
+
+        <meta property="og:url" content="https://karnaclinic.com/" />
+
+        <meta property="og:type" content="website" />
+
+        <meta property="og:site_name" content="Karna Clinic" />
+
+        <meta property="og:locale" content="en_IN" />
+      </Helmet>
       <section
         className="
         relative
@@ -105,10 +150,7 @@ function Home() {
             >
               Your Health,
               <br />
-
-              <span className="text-primary">
-                Our Priority
-              </span>
+              <span className="text-primary">Our Priority</span>
             </h1>
 
             {/* DESCRIPTION */}
@@ -122,11 +164,10 @@ function Home() {
               max-w-2xl
               "
             >
-              Karna Clinic provides professional online healthcare
-              consultation with a seamless appointment booking experience.
-              Connect with trusted medical professional, receive expert
-              guidance, and manage your healthcare journey from the comfort
-              of your home.
+              Karna Clinic provides professional online healthcare consultation
+              with a seamless appointment booking experience. Connect with
+              trusted medical professional, receive expert guidance, and manage
+              your healthcare journey from the comfort of your home.
             </p>
 
             {/* FEATURES */}
@@ -210,9 +251,7 @@ function Home() {
                 duration-300
                 "
               >
-                <Link to="/appointment">
-                  Book Appointment
-                </Link>
+                <Link to="/appointment">Book Appointment</Link>
               </Button>
 
               <Button
@@ -231,9 +270,7 @@ function Home() {
                 duration-300
                 "
               >
-                <Link to="/about">
-                  Learn More
-                </Link>
+                <Link to="/about">Learn More</Link>
               </Button>
             </div>
           </div>
@@ -279,7 +316,6 @@ function Home() {
           </div>
         </div>
       </section>
-
     </MainLayout>
   );
 }

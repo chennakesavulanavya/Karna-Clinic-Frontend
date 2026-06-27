@@ -104,18 +104,9 @@ export default function PaymentStep({ prevStep }) {
           color: "#0f766e",
         },
 
-        readonly: {
-          email: true,
-          contact: true,
-        },
-
         retry: {
           enabled: true,
           max_count: 3,
-        },
-
-        external: {
-          wallets: ["paytm"],
         },
 
         notes: {

@@ -7,6 +7,7 @@ import DoctorModal from "@/pages/About/DoctorModal";
 
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, Autoplay } from "swiper/modules";
+import { Helmet } from "react-helmet-async";
 
 import "swiper/css";
 import "swiper/css/navigation";
@@ -45,6 +46,50 @@ function About() {
 
   return (
     <MainLayout>
+      <Helmet>
+        <title>
+          About Karna Clinic | Trusted Online Healthcare & Medical Consultation
+        </title>
+
+        <meta
+          name="description"
+          content="Learn about Karna Clinic, our experienced healthcare professionals, online consultation services, patient-centered approach, and commitment to providing accessible, secure, and quality medical care."
+        />
+
+        <meta
+          name="keywords"
+          content="About Karna Clinic, Karna Clinic Doctors, Online Healthcare, Medical Consultation, Healthcare Professionals, Online Clinic, Doctor Consultation, Patient Care"
+        />
+
+        <meta name="author" content="Karna Clinic" />
+
+        <meta name="robots" content="index,follow" />
+
+        <meta name="theme-color" content="#16a34a" />
+
+        <link rel="canonical" href="https://karnaclinic.com/about" />
+
+        {/* Open Graph */}
+        <meta
+          property="og:title"
+          content="About Karna Clinic | Trusted Online Healthcare"
+        />
+
+        <meta
+          property="og:description"
+          content="Meet our healthcare professionals and learn how Karna Clinic provides secure, convenient, and patient-focused online medical consultations."
+        />
+
+        <meta property="og:image" content="https://karnaclinic.com/logo.png" />
+
+        <meta property="og:url" content="https://karnaclinic.com/about" />
+
+        <meta property="og:type" content="website" />
+
+        <meta property="og:site_name" content="Karna Clinic" />
+
+        <meta property="og:locale" content="en_IN" />
+      </Helmet>
       <section className="min-h-screen bg-background py-20 px-6">
         <div className="max-w-6xl mx-auto">
           {/* HEADING */}
