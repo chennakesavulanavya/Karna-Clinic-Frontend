@@ -36,7 +36,7 @@ const loadRazorpayScript = () => {
 };
 
 export default function PaymentStep({ prevStep }) {
-  const { appointmentData } = useAppointment();
+  const { appointmentData, clearAppointmentData } = useAppointment();
 
   const navigate = useNavigate();
 
@@ -57,9 +57,9 @@ export default function PaymentStep({ prevStep }) {
       setLoading(true);
 
       const timeout = setTimeout(() => {
-        setLoading(false);
-
-        alert("Server is taking longer than expected. Please try again.");
+        if (loading) {
+          alert("The server is waking up. Please wait a few seconds...");
+        }
       }, 30000);
 
       const scriptLoaded = await loadRazorpayScript();
@@ -172,8 +172,6 @@ export default function PaymentStep({ prevStep }) {
 
               razorpayOrderId: response.razorpay_order_id,
 
-              paymentScreenshot: "",
-
               doctorId: appointmentData?.selectedDoctorId,
 
               doctorName: appointmentData?.selectedDoctorName,
@@ -199,6 +197,8 @@ export default function PaymentStep({ prevStep }) {
             successData.appointmentDate = finalAppointment.appointmentDate;
 
             localStorage.setItem("appointment", JSON.stringify(successData));
+
+            clearAppointmentData();
 
             setLoading(false);
 
@@ -326,6 +326,15 @@ export default function PaymentStep({ prevStep }) {
         </p>
 
         <p>Time : {appointmentData?.slot || "-"}</p>
+
+        <p>
+          Doctor :<b> {appointmentData?.selectedDoctorName || "-"}</b>
+        </p>
+
+        <p>
+          Specialization :
+          <b> {appointmentData?.selectedDoctorSpecialization || "-"}</b>
+        </p>
 
         <p>Consultation Fee : Pay ₹{consultationFee}</p>
       </div>

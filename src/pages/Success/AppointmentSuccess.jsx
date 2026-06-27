@@ -40,6 +40,26 @@ export default function AppointmentSuccess() {
     });
   }
 
+  <div
+    className="
+    mt-6
+    rounded-xl
+    border
+    border-green-500/20
+    bg-green-500/10
+    p-4
+    text-center
+  "
+  >
+    <p className="font-semibold text-green-700 dark:text-green-400">
+      ✓ Payment Verified Successfully
+    </p>
+
+    <p className="text-sm text-muted-foreground mt-1">
+      This payment has been securely processed through Razorpay.
+    </p>
+  </div>;
+
   function copyTransactionId() {
     if (appointment?.paymentId) {
       navigator.clipboard.writeText(appointment.paymentId);
@@ -125,20 +145,39 @@ export default function AppointmentSuccess() {
           value={appointment?.doctorName || "Not Assigned"}
         />
 
+        <DetailRow
+          label="Specialization"
+          value={
+            appointment?.specialization ||
+            appointment?.selectedDoctorSpecialization ||
+            "-"
+          }
+        />
+
         <DetailRow label="Doctor ID" value={appointment?.doctorId || "-"} />
 
         <DetailRow label="Appointment Date" value={formatAppointmentDate()} />
 
         <DetailRow label="Appointment Time" value={appointment?.slot} />
 
+        <DetailRow label="Consultation" value="Online Video Consultation" />
+
         <DetailRow
           label="Appointment Status"
-          value={appointment?.status || "BOOKED"}
+          value={
+            appointment?.status === "BOOKED"
+              ? "Confirmed"
+              : appointment?.status || "Confirmed"
+          }
         />
 
         <DetailRow
           label="Payment Status"
-          value={appointment?.paymentStatus || "SUCCESS"}
+          value={
+            appointment?.paymentStatus === "SUCCESS"
+              ? "Paid"
+              : appointment?.paymentStatus || "Paid"
+          }
         />
 
         <DetailRow
@@ -148,8 +187,18 @@ export default function AppointmentSuccess() {
 
         <DetailRow
           label="Transaction ID"
-          value={appointment?.paymentId || "N/A"}
+          value={
+            appointment?.paymentId
+              ? `${appointment.paymentId.substring(0, 10)}...`
+              : "N/A"
+          }
         />
+
+        {appointment?.paymentId && (
+          <p className="text-xs text-muted-foreground mt-2 text-center break-all">
+            {appointment.paymentId}
+          </p>
+        )}
 
         <DetailRow label="Payment Date" value={formatPaymentDate()} />
 
@@ -161,8 +210,12 @@ flex
 justify-center
 "
           >
-            <Button variant="outline" onClick={copyTransactionId}>
-              Copy Transaction ID
+            <Button
+              variant="outline"
+              className="rounded-xl"
+              onClick={copyTransactionId}
+            >
+              📝Copy Transaction ID
             </Button>
           </div>
         )}
@@ -183,7 +236,9 @@ justify-center
           p-6
           "
         >
-          <h3 className="font-bold text-lg mb-2">Need Assistance?</h3>
+          <h3 className="font-bold text-lg mb-2">
+            Need Help With Your Appointment?
+          </h3>
 
           <p
             className="
@@ -192,8 +247,9 @@ justify-center
             mb-4
             "
           >
-            If you have any questions regarding your appointment, please contact
-            the clinic or your doctor using WhatsApp.
+            Need to reschedule, cancel, or have questions about your
+            consultation? Our support team is here to help. Contact us directly
+            through WhatsApp.
           </p>
 
           <a href="https://wa.me/918555866631" target="_blank" rel="noreferrer">
@@ -266,11 +322,17 @@ text-muted-foreground
 print:text-black
 "
         >
-          <p>Karna Clinic</p>
+          <p className="font-semibold">Karna Clinic</p>
 
-          <p>This document serves as your official appointment confirmation.</p>
+          <p>This is a system-generated appointment confirmation.</p>
 
-          <p>Generated on {new Date().toLocaleString("en-IN")}</p>
+          <p>
+            Please retain this receipt until your consultation is completed.
+          </p>
+
+          <p className="mt-2">
+            Generated on {new Date().toLocaleString("en-IN")}
+          </p>
         </div>
 
         {/* ACTION BUTTONS */}

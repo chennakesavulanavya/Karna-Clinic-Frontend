@@ -11,38 +11,94 @@ import PaymentStep from "./PaymentStep";
 
 import { getPublicDoctors } from "@/services/doctorService";
 
+const TOTAL_STEPS = 6;
+const MAX_RETRIES = 5;
+const RETRY_DELAY = 5000;
+
 export default function AppointmentWizard() {
-  const [step, setStep] = useState(1);
+
+  /* ----------------------------
+      Restore Current Step
+  -----------------------------*/
+
+  const [step, setStep] = useState(() => {
+    const savedStep = localStorage.getItem("appointmentStep");
+    return savedStep ? Number(savedStep) : 1;
+  });
 
   const [doctors, setDoctors] = useState([]);
 
-  const [loadingDoctors, setLoadingDoctors] =
-    useState(true);
+  const [loadingDoctors, setLoadingDoctors] = useState(true);
+
+  /* ----------------------------
+      Save Current Step
+  -----------------------------*/
 
   useEffect(() => {
+    localStorage.setItem("appointmentStep", step);
+  }, [step]);
+
+  /* ----------------------------
+      Load Doctors With Retry
+  -----------------------------*/
+
+  useEffect(() => {
+
     let mounted = true;
 
-    async function loadDoctors() {
+    async function loadDoctors(retry = 0) {
+
       try {
+
+        if (retry === 0) {
+          setLoadingDoctors(true);
+        }
+
         const data = await getPublicDoctors();
 
-        if (mounted) {
-          setDoctors(data || []);
-        }
+        if (!mounted) return;
+
+        setDoctors(Array.isArray(data) ? data : []);
+
+        setLoadingDoctors(false);
+
       } catch (error) {
+
         console.error(
-          "Unable to load doctors:",
+          `Doctor load failed (Attempt ${retry + 1})`,
           error
         );
 
-        if (mounted) {
+        if (!mounted) return;
+
+        if (retry < MAX_RETRIES) {
+
+          console.log(
+            `Retrying in ${RETRY_DELAY / 1000} seconds...`
+          );
+
+          setTimeout(() => {
+
+            if (mounted) {
+              loadDoctors(retry + 1);
+            }
+
+          }, RETRY_DELAY);
+
+        } else {
+
+          console.error(
+            "Unable to load doctors after retries."
+          );
+
           setDoctors([]);
-        }
-      } finally {
-        if (mounted) {
+
           setLoadingDoctors(false);
+
         }
+
       }
+
     }
 
     loadDoctors();
@@ -50,22 +106,41 @@ export default function AppointmentWizard() {
     return () => {
       mounted = false;
     };
+
   }, []);
 
+  /* ----------------------------
+      Navigation
+  -----------------------------*/
+
   const nextStep = () => {
-    if (step < 6) {
-      setStep((prev) => prev + 1);
+
+    if (step < TOTAL_STEPS) {
+
+      setStep(prev => prev + 1);
+
     }
+
   };
 
   const prevStep = () => {
+
     if (step > 1) {
-      setStep((prev) => prev - 1);
+
+      setStep(prev => prev - 1);
+
     }
+
   };
 
+  /* ----------------------------
+      Render Steps
+  -----------------------------*/
+
   const renderStep = () => {
+
     switch (step) {
+
       case 1:
         return (
           <PatientDetailsStep
@@ -102,8 +177,8 @@ export default function AppointmentWizard() {
       case 5:
         return (
           <ReviewStep
-            prevStep={prevStep}
             nextStep={nextStep}
+            prevStep={prevStep}
           />
         );
 
@@ -120,10 +195,13 @@ export default function AppointmentWizard() {
             nextStep={nextStep}
           />
         );
+
     }
+
   };
 
   return (
+
     <div
       className="
         max-w-7xl
@@ -132,7 +210,9 @@ export default function AppointmentWizard() {
         py-10
       "
     >
+
       <div className="text-center mb-12">
+
         <h1
           className="
             text-5xl
@@ -145,20 +225,38 @@ export default function AppointmentWizard() {
 
         <p
           className="
-            text-muted-foreground
             mt-4
+            text-muted-foreground
           "
         >
           Complete the steps below to confirm your appointment.
         </p>
+
+        {loadingDoctors && (
+          <p
+            className="
+              mt-3
+              text-sm
+              text-primary
+              animate-pulse
+            "
+          >
+            Loading doctors...
+            If this is your first visit, the server may take a few seconds to wake up.
+          </p>
+        )}
+
       </div>
 
       <StepIndicator
         currentStep={step}
-        totalSteps={6}
+        totalSteps={TOTAL_STEPS}
       />
 
       {renderStep()}
+
     </div>
+
   );
+
 }
