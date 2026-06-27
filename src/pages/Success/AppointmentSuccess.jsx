@@ -2,9 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 
 export default function AppointmentSuccess() {
-  const appointment = JSON.parse(
-    localStorage.getItem("appointment") || "{}"
-  );
+  const appointment = JSON.parse(localStorage.getItem("appointment") || "{}");
 
   function formatAppointmentDate() {
     const rawDate = appointment?.appointmentDate;
@@ -19,7 +17,7 @@ export default function AppointmentSuccess() {
       return new Date(
         Number(year),
         Number(month) - 1,
-        Number(day)
+        Number(day),
       ).toLocaleDateString("en-IN", {
         day: "2-digit",
         month: "long",
@@ -27,6 +25,25 @@ export default function AppointmentSuccess() {
       });
     } catch {
       return rawDate;
+    }
+  }
+
+  function formatPaymentDate() {
+    if (!appointment?.bookedAt) return "N/A";
+
+    return new Date(appointment.bookedAt).toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+
+  function copyTransactionId() {
+    if (appointment?.paymentId) {
+      navigator.clipboard.writeText(appointment.paymentId);
+      alert("Transaction ID copied!");
     }
   }
 
@@ -74,66 +91,81 @@ export default function AppointmentSuccess() {
       >
         {/* HEADER */}
         <div className="text-center mb-10">
-          <div className="text-6xl mb-4">
-            ✅
-          </div>
+          <div className="text-6xl mb-4">✅</div>
 
-          <h1 className="text-4xl font-bold">
-            Appointment Confirmed
-          </h1>
+          <h1 className="text-4xl font-bold">Appointment Confirmed</h1>
 
           <p className="text-muted-foreground mt-4">
             Payment completed successfully.
           </p>
 
           <p className="text-muted-foreground">
-            Your appointment has been confirmed.
+            Your appointment has been successfully booked with Karna Clinic.
           </p>
 
           <p className="text-muted-foreground">
-            Contact details and appointment information are shared below.
+            A confirmation has been recorded in our system.
+          </p>
+
+          <p className="text-muted-foreground">
+            Please save this receipt for future reference.
           </p>
         </div>
 
-        <DetailRow
-          label="Appointment ID"
-          value={appointment?.appointmentId}
-        />
+        <DetailRow label="Appointment ID" value={appointment?.appointmentId} />
+
+        <DetailRow label="Patient Name" value={appointment?.fullName} />
+
+        <DetailRow label="Phone" value={appointment?.phone} />
+
+        <DetailRow label="Email" value={appointment?.email} />
 
         <DetailRow
-          label="Patient Name"
-          value={appointment?.fullName}
+          label="Doctor"
+          value={appointment?.doctorName || "Not Assigned"}
         />
 
-        <DetailRow
-          label="Phone"
-          value={appointment?.phone}
-        />
+        <DetailRow label="Doctor ID" value={appointment?.doctorId || "-"} />
+
+        <DetailRow label="Appointment Date" value={formatAppointmentDate()} />
+
+        <DetailRow label="Appointment Time" value={appointment?.slot} />
 
         <DetailRow
-          label="Email"
-          value={appointment?.email}
-        />
-
-        <DetailRow
-          label="Appointment Date"
-          value={formatAppointmentDate()}
-        />
-
-        <DetailRow
-          label="Appointment Time"
-          value={appointment?.slot}
+          label="Appointment Status"
+          value={appointment?.status || "BOOKED"}
         />
 
         <DetailRow
           label="Payment Status"
-          value={appointment?.paymentStatus || "Paid"}
+          value={appointment?.paymentStatus || "SUCCESS"}
         />
 
         <DetailRow
           label="Consultation Fee"
-          value={`₹${appointment?.paymentAmount || 500}`}
+          value={`₹${appointment?.paymentAmount ?? 350}`}
         />
+
+        <DetailRow
+          label="Transaction ID"
+          value={appointment?.paymentId || "N/A"}
+        />
+
+        <DetailRow label="Payment Date" value={formatPaymentDate()} />
+
+        {appointment?.paymentId && (
+          <div
+            className="
+mt-6
+flex
+justify-center
+"
+          >
+            <Button variant="outline" onClick={copyTransactionId}>
+              Copy Transaction ID
+            </Button>
+          </div>
+        )}
 
         {/* HELP SECTION */}
         <div
@@ -151,9 +183,7 @@ export default function AppointmentSuccess() {
           p-6
           "
         >
-          <h3 className="font-bold text-lg mb-2">
-            Need Help?
-          </h3>
+          <h3 className="font-bold text-lg mb-2">Need Assistance?</h3>
 
           <p
             className="
@@ -162,14 +192,11 @@ export default function AppointmentSuccess() {
             mb-4
             "
           >
-            Contact doctor directly through WhatsApp.
+            If you have any questions regarding your appointment, please contact
+            the clinic or your doctor using WhatsApp.
           </p>
 
-          <a
-            href="https://wa.me/918555866631"
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a href="https://wa.me/918555866631" target="_blank" rel="noreferrer">
             <Button
               className="
               bg-green-600
@@ -192,6 +219,58 @@ export default function AppointmentSuccess() {
               💬 Contact Doctor
             </Button>
           </a>
+        </div>
+
+        <div
+          className="
+mt-8
+rounded-xl
+border
+bg-primary/5
+p-5
+"
+        >
+          <h3 className="font-bold mb-2">Important Information</h3>
+
+          <ul className="space-y-2 text-sm text-muted-foreground">
+            <li>
+              • Please join your consultation 5–10 minutes before your scheduled
+              time.
+            </li>
+
+            <li>
+              • Keep your Appointment ID and Transaction ID available for
+              verification.
+            </li>
+
+            <li>
+              • Medical reports uploaded during booking have been shared with
+              the doctor.
+            </li>
+
+            <li>
+              • If you need to reschedule or cancel, please contact Karna Clinic
+              before your appointment.
+            </li>
+          </ul>
+        </div>
+
+        <div
+          className="
+mt-10
+pt-6
+border-t
+text-center
+text-sm
+text-muted-foreground
+print:text-black
+"
+        >
+          <p>Karna Clinic</p>
+
+          <p>This document serves as your official appointment confirmation.</p>
+
+          <p>Generated on {new Date().toLocaleString("en-IN")}</p>
         </div>
 
         {/* ACTION BUTTONS */}

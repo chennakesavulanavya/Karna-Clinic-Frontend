@@ -52,63 +52,112 @@ body {
    REACT CALENDAR
 ========================== */
 
-.react-calendar {
-  background: black;
-  border: none;
-  color: white;
+/* Light Theme */
 
+.react-calendar {
   width: 100%;
   padding: 12px;
 
   border-radius: 16px;
+  border: none;
+
+  background: #ffffff;
+  color: #111827;
 }
 
 .react-calendar button {
-  color: white;
+  color: #111827;
   border-radius: 10px;
   transition: 0.2s;
 }
 
 .react-calendar button:hover {
-  background: #1f2937 !important;
-  color: white !important;
+  background: #e5e7eb !important;
+  color: #111827 !important;
 }
 
 .react-calendar button:focus {
-  background: #1f2937 !important;
-  color: white !important;
+  background: #dbeafe !important;
+  color: #111827 !important;
+}
+
+.react-calendar__navigation button {
+  color: #111827;
+  font-weight: 700;
+}
+
+.react-calendar__navigation button:hover {
+  background: #f3f4f6 !important;
+}
+
+.react-calendar__month-view__weekdays {
+  color: #4b5563;
+  font-weight: 700;
+}
+
+.react-calendar__month-view__weekdays abbr {
+  text-decoration: none;
 }
 
 .react-calendar__tile {
+  color: #111827;
   padding: 12px;
 }
 
 .react-calendar__tile--active {
-  background: white !important;
-  color: black !important;
+  background: #2563eb !important;
+  color: white !important;
 }
 
 .react-calendar__tile--now {
+  background: #dbeafe !important;
+  color: #111827 !important;
+}
+
+.react-calendar__month-view__days__day--neighboringMonth {
+  color: #9ca3af;
+}
+
+/* Dark Theme */
+
+.dark .react-calendar {
+  background: #09090b;
+  color: #fafafa;
+}
+
+.dark .react-calendar button {
+  color: #fafafa;
+}
+
+.dark .react-calendar__navigation button {
+  color: #fafafa;
+}
+
+.dark .react-calendar button:hover {
   background: #27272a !important;
   color: white !important;
 }
 
-.react-calendar__navigation button {
-  background: transparent;
+.dark .react-calendar__month-view__weekdays {
+  color: #d1d5db;
+}
+
+.dark .react-calendar__tile {
   color: white;
 }
 
-.react-calendar__navigation button:hover {
-  background: #1f2937 !important;
+.dark .react-calendar__tile--active {
+  background: #2563eb !important;
+  color: white !important;
 }
 
-.react-calendar__month-view__weekdays {
-  color: #9ca3af;
-  font-weight: 600;
+.dark .react-calendar__tile--now {
+  background: #3f3f46 !important;
+  color: white !important;
 }
 
-.react-calendar__month-view__days__day--neighboringMonth {
-  color: #525252;
+.dark .react-calendar__month-view__days__day--neighboringMonth {
+  color: #6b7280;
 }
 
 /* ==========================
@@ -205,30 +254,6 @@ body {
   }
 }
 
-/*Calendar overrides for dark mode*/
-
-.dark .react-calendar {
-  background: hsl(var(--card));
-  color: hsl(var(--foreground));
-  border: 1px solid hsl(var(--border));
-}
-
-.dark .react-calendar__tile {
-  color: hsl(var(--foreground));
-}
-
-.dark .react-calendar__navigation button {
-  color: hsl(var(--foreground));
-}
-
-.dark .react-calendar__tile--active {
-  background: hsl(var(--primary));
-  color: white;
-}
-
-.dark .react-calendar__tile:hover {
-  background: hsl(var(--accent));
-}
 
 /* ===========================
    Calendar Responsive Fix

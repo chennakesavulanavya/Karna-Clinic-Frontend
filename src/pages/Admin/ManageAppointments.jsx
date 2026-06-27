@@ -13,6 +13,7 @@ export default function ManageAppointments() {
   const [appointments, setAppointments] = useState([]);
   const [search, setSearch] = useState("");
   const [selectedReports, setSelectedReports] = useState([]);
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
 
   async function loadAppointments() {
     try {
@@ -285,6 +286,19 @@ text-primary
                     <td className="p-3">
                       <div className="flex gap-2">
                         <button
+                          onClick={() => setSelectedAppointment(item)}
+                          className="
+    px-4
+    py-2
+    rounded
+    bg-blue-600
+    text-white
+    hover:bg-blue-700
+  "
+                        >
+                          View Details
+                        </button>
+                        <button
                           onClick={() => changeStatus(item.id, "COMPLETED")}
                           disabled={item.status === "COMPLETED"}
                           className={`
@@ -435,6 +449,140 @@ text-primary
             py-2
             rounded-lg
             hover:bg-red-700
+          "
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {selectedAppointment && (
+          <div
+            className="
+      fixed
+      inset-0
+      bg-black/70
+      flex
+      items-center
+      justify-center
+      z-50
+    "
+            onClick={() => setSelectedAppointment(null)}
+          >
+            <div
+              className="
+        bg-background
+        rounded-xl
+        shadow-xl
+        border
+        w-full
+        max-w-3xl
+        p-8
+      "
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="text-3xl font-bold mb-8">Appointment Details</h2>
+
+              <div className="grid md:grid-cols-2 gap-6">
+                <div>
+                  <p className="text-muted-foreground">Patient Name</p>
+
+                  <h3 className="font-semibold">
+                    {selectedAppointment.fullName}
+                  </h3>
+                </div>
+
+                <div>
+                  <p className="text-muted-foreground">Phone</p>
+
+                  <h3 className="font-semibold">{selectedAppointment.phone}</h3>
+                </div>
+
+                <div>
+                  <p className="text-muted-foreground">Email</p>
+
+                  <h3 className="font-semibold">{selectedAppointment.email}</h3>
+                </div>
+
+                <div>
+                  <p className="text-muted-foreground">Doctor</p>
+
+                  <h3 className="font-semibold">
+                    {selectedAppointment.doctorName}
+                  </h3>
+                </div>
+
+                <div>
+                  <p className="text-muted-foreground">Appointment Date</p>
+
+                  <h3 className="font-semibold">
+                    {selectedAppointment.appointmentDate}
+                  </h3>
+                </div>
+
+                <div>
+                  <p className="text-muted-foreground">Slot</p>
+
+                  <h3 className="font-semibold">{selectedAppointment.slot}</h3>
+                </div>
+
+                <div>
+                  <p className="text-muted-foreground">Amount Paid</p>
+
+                  <h3 className="font-semibold">
+                    ₹{selectedAppointment.paymentAmount}
+                  </h3>
+                </div>
+
+                <div>
+                  <p className="text-muted-foreground">Payment Status</p>
+
+                  <h3 className="font-semibold text-green-600">
+                    {selectedAppointment.paymentStatus}
+                  </h3>
+                </div>
+
+                <div className="md:col-span-2">
+                  <p className="text-muted-foreground">
+                    Razorpay Transaction ID
+                  </p>
+
+                  <div className="flex items-center gap-4">
+                    <h3 className="font-semibold break-all">
+                      {selectedAppointment.paymentId}
+                    </h3>
+
+                    <button
+                      onClick={() =>
+                        navigator.clipboard.writeText(
+                          selectedAppointment.paymentId,
+                        )
+                      }
+                      className="
+                px-3
+                py-1
+                rounded
+                bg-primary
+                text-primary-foreground
+              "
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-8 text-center">
+                <button
+                  onClick={() => setSelectedAppointment(null)}
+                  className="
+            bg-red-600
+            text-white
+            px-6
+            py-2
+            rounded-lg
           "
                 >
                   Close
