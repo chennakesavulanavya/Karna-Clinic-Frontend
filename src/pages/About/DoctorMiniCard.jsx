@@ -1,11 +1,14 @@
-export default function DoctorMiniCard({ doctor, onMoreAbout }) {
-  const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
-
+export default function DoctorMiniCard({
+  doctor,
+  onMoreAbout,
+}) {
   return (
     <div className="text-center p-6">
       <img
-        src={`${API_BASE_URL}${doctor.imageUrl}`}
+        src={
+          doctor.imageUrl ||
+          "https://placehold.co/300x300?text=Doctor"
+        }
         alt={doctor.fullName}
         className="
           w-40
@@ -16,6 +19,10 @@ export default function DoctorMiniCard({ doctor, onMoreAbout }) {
           border-4
           border-primary
         "
+        onError={(e) => {
+          e.target.src =
+            "https://placehold.co/300x300?text=Doctor";
+        }}
       />
 
       <h3 className="mt-4 text-xl font-bold">
@@ -45,7 +52,6 @@ export default function DoctorMiniCard({ doctor, onMoreAbout }) {
           hover:shadow-xl
           transition-all
           duration-300
-
         "
       >
         More About

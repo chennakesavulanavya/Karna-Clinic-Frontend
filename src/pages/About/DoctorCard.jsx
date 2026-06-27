@@ -1,7 +1,4 @@
 export default function DoctorCard({ doctor }) {
-  const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
-
   return (
     <div
       className="
@@ -34,7 +31,10 @@ export default function DoctorCard({ doctor }) {
           />
 
           <img
-            src={`${API_BASE_URL}${doctor.imageUrl}`}
+            src={
+              doctor.imageUrl ||
+              "https://placehold.co/600x800?text=Doctor"
+            }
             alt={doctor.fullName}
             className="
             relative
@@ -46,6 +46,10 @@ export default function DoctorCard({ doctor }) {
             border
             border-primary/10
             "
+            onError={(e) => {
+              e.target.src =
+                "https://placehold.co/600x800?text=Doctor";
+            }}
           />
         </div>
       </div>

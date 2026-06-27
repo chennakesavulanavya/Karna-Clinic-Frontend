@@ -16,6 +16,24 @@ function About() {
   const [doctors, setDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
 
+  const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  "http://localhost:8080";
+
+const getDoctorImage = (imageUrl) => {
+  if (!imageUrl) {
+    return "https://placehold.co/300x300?text=Doctor";
+  }
+
+  // Supabase Image
+  if (imageUrl.startsWith("http")) {
+    return imageUrl;
+  }
+
+  // Old Spring Boot image
+  return `${API_BASE_URL}${imageUrl}`;
+};
+
   const loadDoctors = async () => {
     try {
       const data = await getPublicDoctors();
@@ -254,7 +272,11 @@ function About() {
               {doctors.length <= 3 ? (
                 <div className="space-y-12">
                   {doctors.map((doctor) => (
-                    <DoctorCard key={doctor.id} doctor={doctor} />
+                    <DoctorCard key={doctor.id}
+                      doctor={{
+                        ...doctor,
+                        imageUrl: getDoctorImage(doctor.imageUrl),
+                      }} />
                   ))}
                 </div>
               ) : (
@@ -282,8 +304,14 @@ function About() {
                   {doctors.map((doctor) => (
                     <SwiperSlide key={doctor.id}>
                       <DoctorMiniCard
-                        doctor={doctor}
-                        onMoreAbout={() => setSelectedDoctor(doctor)}
+                        doctor={{
+                          ...doctor,
+                          imageUrl:getDoctorImage(doctor.imageUrl),
+                        }}
+                        onMoreAbout={() => setSelectedDoctor({
+                          ...doctor,
+                          imageUrl:getDoctorImage(doctor.imageUrl),
+                        })}
                       />
                     </SwiperSlide>
                   ))}
@@ -293,7 +321,10 @@ function About() {
           )}
         </div>
         <DoctorModal
-          doctor={selectedDoctor}
+          doctor={selectedDoctor && {
+            ...selectedDoctor,
+            imageUrl:getDoctorImage(selectedDoctor.imageUrl),
+          }}
           onClose={() => setSelectedDoctor(null)}
         />
       </section>

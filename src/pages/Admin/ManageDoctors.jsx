@@ -37,6 +37,23 @@ export default function ManageDoctors() {
 
   const [deleteDoctorId, setDeleteDoctorId] = useState(null);
 
+  const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+
+  const getDoctorImage = (imageUrl) => {
+    if (!imageUrl) {
+      return "https://placehold.co/300x300?text=Doctor";
+    }
+
+    // Supabase image
+    if (imageUrl.startsWith("http")) {
+      return imageUrl;
+    }
+
+    // Old Spring Boot uploads
+    return `${API_BASE_URL}${imageUrl}`;
+  };
+
   const [formData, setFormData] = useState({
     fullName: "",
     specialization: "",
@@ -456,21 +473,21 @@ export default function ManageDoctors() {
                   type="button"
                   variant="outline"
                   onClick={() => {
-                    setEditingDoctor(doctors);
+                    setEditingDoctor(null);
 
                     setFormData({
-                      fullName: doctors.fullName,
-                      specialization: doctors.specialization,
-                      qualification: doctors.qualification,
-                      experience: doctors.experience,
-                      bio: doctors.bio,
-                      consultationFee: doctors.consultationFee,
-                      displayOrder: doctors.displayOrder,
-                      available: doctors.available,
+                      fullName: "",
+                      specialization: "",
+                      qualification: "",
+                      experience: "",
+                      bio: "",
+                      consultationFee: 350,
+                      displayOrder: 1,
+                      available: true,
                     });
 
                     setSelectedFile(null);
-                    setImagePreview(doctors.imageUrl || "");
+                    setImagePreview("");
                   }}
                 >
                   Cancel Edit
@@ -518,11 +535,7 @@ md:flex-row
 gap-6"
               >
                 <img
-                  src={
-                    doctor.imageUrl
-                      
-                      || "https://placehold.co/300x300?text=Doctor"
-                  }
+                  src={getDoctorImage(doctor.imageUrl)}
                   alt={doctor.fullName}
                   className="
               w-full
@@ -630,6 +643,9 @@ gap-6"
                           available: doctor.available,
                           displayOrder: doctor.displayOrder,
                         });
+
+                        setSelectedFile(null);
+                        setImagePreview(getDoctorImage(doctor.imageUrl));
                       }}
                     >
                       ✏️ Edit

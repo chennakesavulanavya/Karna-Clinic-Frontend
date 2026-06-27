@@ -1,10 +1,10 @@
 import { X, Check } from "lucide-react";
 
-export default function DoctorModal({ doctor, onClose }) {
+export default function DoctorModal({
+  doctor,
+  onClose,
+}) {
   if (!doctor) return null;
-
-  const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 
   return (
     <div
@@ -38,19 +38,19 @@ export default function DoctorModal({ doctor, onClose }) {
           onClick={onClose}
           className="
             fixed
-    top-4
-    right-4
-    z-[10000]
-    w-12
-    h-12
-    rounded-full
-    bg-red-600
-    text-white
-    shadow-xl
-    flex
-    items-center
-    justify-center
-    hover:bg-red-700
+            top-4
+            right-4
+            z-[10000]
+            w-12
+            h-12
+            rounded-full
+            bg-red-600
+            text-white
+            shadow-xl
+            flex
+            items-center
+            justify-center
+            hover:bg-red-700
           "
         >
           <X size={24} />
@@ -70,7 +70,10 @@ export default function DoctorModal({ doctor, onClose }) {
 
           <div>
             <img
-              src={`${API_BASE_URL}${doctor.imageUrl}`}
+              src={
+                doctor.imageUrl ||
+                "https://placehold.co/800x1000?text=Doctor"
+              }
               alt={doctor.fullName}
               className="
                 w-full
@@ -80,6 +83,10 @@ export default function DoctorModal({ doctor, onClose }) {
                 object-cover
                 rounded-3xl
               "
+              onError={(e) => {
+                e.target.src =
+                  "https://placehold.co/800x1000?text=Doctor";
+              }}
             />
           </div>
 
@@ -113,7 +120,9 @@ export default function DoctorModal({ doctor, onClose }) {
               {doctor.fullName}
             </h2>
 
-            <p className="text-xl mb-2">{doctor.qualification}</p>
+            <p className="text-xl mb-2">
+              {doctor.qualification}
+            </p>
 
             <p className="text-lg mb-6 text-gray-400">
               {doctor.specialization}
@@ -145,9 +154,13 @@ export default function DoctorModal({ doctor, onClose }) {
                   text-center
                 "
               >
-                <h3 className="text-3xl font-bold">{doctor.experience}</h3>
+                <h3 className="text-3xl font-bold">
+                  {doctor.experience}
+                </h3>
 
-                <p className="text-sm text-gray-400">Years Experience</p>
+                <p className="text-sm text-gray-400">
+                  Years Experience
+                </p>
               </div>
 
               <div
@@ -163,7 +176,9 @@ export default function DoctorModal({ doctor, onClose }) {
                   ₹{doctor.consultationFee}
                 </h3>
 
-                <p className="text-sm text-gray-400">Consultation Fee</p>
+                <p className="text-sm text-gray-400">
+                  Consultation Fee
+                </p>
               </div>
 
               <div
@@ -183,7 +198,9 @@ export default function DoctorModal({ doctor, onClose }) {
                   "
                 />
 
-                <p className="text-sm text-gray-400">Available</p>
+                <p className="text-sm text-gray-400">
+                  Available
+                </p>
               </div>
             </div>
           </div>
