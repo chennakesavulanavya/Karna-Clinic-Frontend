@@ -40,9 +40,11 @@ export default function ManageAppointments() {
     }
   }
 
-  const filteredAppointments = appointments.filter((item) =>
-    item.fullName?.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filteredAppointments = Array.isArray(appointments)
+  ? appointments.filter((item) =>
+      item.fullName?.toLowerCase().includes(search.toLowerCase())
+    )
+  : [];
 
   return (
     <AdminLayout>
