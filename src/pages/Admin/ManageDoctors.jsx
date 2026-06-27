@@ -32,9 +32,6 @@ export default function ManageDoctors() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
 
-  const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
-
   const [editingDoctor, setEditingDoctor] = useState(null);
   const [showEditConfirm, setShowEditConfirm] = useState(false);
 
@@ -194,8 +191,8 @@ export default function ManageDoctors() {
               </p>
             </div>
             <button
-  onClick={() => navigate("/admin/dashboard")}
-  className="
+              onClick={() => navigate("/admin/dashboard")}
+              className="
     flex
     items-center
     gap-2
@@ -208,10 +205,10 @@ export default function ManageDoctors() {
     font-medium
     transition-all
   "
->
-  <ArrowLeft size={18} />
-  Dashboard
-</button>
+            >
+              <ArrowLeft size={18} />
+              Dashboard
+            </button>
           </div>
 
           {/* STATS */}
@@ -459,21 +456,21 @@ export default function ManageDoctors() {
                   type="button"
                   variant="outline"
                   onClick={() => {
-                    setEditingDoctor(null);
+                    setEditingDoctor(doctors);
 
                     setFormData({
-                      fullName: "",
-                      specialization: "",
-                      qualification: "",
-                      experience: "",
-                      bio: "",
-                      consultationFee: 350,
-                      displayOrder: 1,
-                      available: true,
+                      fullName: doctors.fullName,
+                      specialization: doctors.specialization,
+                      qualification: doctors.qualification,
+                      experience: doctors.experience,
+                      bio: doctors.bio,
+                      consultationFee: doctors.consultationFee,
+                      displayOrder: doctors.displayOrder,
+                      available: doctors.available,
                     });
 
                     setSelectedFile(null);
-                    setImagePreview("");
+                    setImagePreview(doctors.imageUrl || "");
                   }}
                 >
                   Cancel Edit
@@ -523,8 +520,8 @@ gap-6"
                 <img
                   src={
                     doctor.imageUrl
-                      ? `${API_BASE_URL}${doctor.imageUrl}`
-                      : "https://placehold.co/300x300?text=Doctor"
+                      
+                      || "https://placehold.co/300x300?text=Doctor"
                   }
                   alt={doctor.fullName}
                   className="

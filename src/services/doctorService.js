@@ -1,4 +1,5 @@
 import axios from "axios";
+import { supabase } from "@/lib/supabase";
 
 /*
 |--------------------------------------------------------------------------
@@ -37,9 +38,7 @@ export const getAllDoctors = async () => {
 
 export const getAvailableDoctors =
   async () => {
-    const response = await api.get(
-      API_URL
-    );
+    const response = await api.get(API_URL);
 
     return response.data;
   };
@@ -127,26 +126,38 @@ export const toggleDoctorStatus =
 
 /*
 |--------------------------------------------------------------------------
-| UPLOAD DOCTOR IMAGE
+| UPLOAD DOCTOR IMAGE TO SUPABASE STORAGE
 |--------------------------------------------------------------------------
 */
 
 export const uploadDoctorImage =
   async (file) => {
-    const formData = new FormData();
+    const fileExt = file.name.split(".").pop();
 
-    formData.append("file", file);
+    const fileName =
+      `${Date.now()}-${Math.random()
+        .toString(36)
+        .substring(2)}.${fileExt}`;
 
-    const response = await api.post(
-      `${API_URL}/admin/upload`,
-      formData,
-      {
-        headers: {
-          "Content-Type":
-            "multipart/form-data",
-        },
-      }
-    );
+    const filePath = `doctors/${fileName}`;
 
-    return response.data.imageUrl;
+    const { error } =
+      await supabase.storage
+        .from("doctor-images")
+        .upload(filePath, file, {
+          cacheControl: "3600",
+          upsert: false,
+        });
+
+    if (error) {
+      console.error(error);
+      throw error;
+    }
+
+    const { data } =
+      supabase.storage
+        .from("doctor-images")
+        .getPublicUrl(filePath);
+
+    return data.publicUrl;
   };
