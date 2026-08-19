@@ -187,6 +187,10 @@ export default function PaymentStep({ prevStep }) {
               bookedAt: new Date().toISOString(),
             };
 
+            console.log("Doctor ID =", appointmentData.selectedDoctorId);
+            console.log("Type =", typeof appointmentData.selectedDoctorId);
+            console.log(appointmentData);
+            
             const savedAppointment = await saveAppointment(finalAppointment);
 
             const successData = {

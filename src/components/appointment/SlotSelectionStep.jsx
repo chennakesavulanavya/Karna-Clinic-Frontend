@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Calendar from "react-calendar";
 import "react-calendar/dist/Calendar.css";
+import { getAvailableSlots } from "@/services/appointmentService";
 
 import { Button } from "@/components/ui/button";
 
@@ -25,21 +26,10 @@ export default function SlotSelectionStep({
   const [doctorOpen, setDoctorOpen] = useState(false);
   const [slotOpen, setSlotOpen] = useState(false);
 
-  const adminDoctor = {
-    id: "admin-doctor",
-    fullName: "Dr. Sravanthi Niveditha",
-    specialization: "General Consultation",
-    consultationFee: 350,
-    available: true,
-    imageUrl: "",
-  };
+  const [availableSlots, setAvailableSlots] = useState([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
 
-  const availableDoctors = [
-    adminDoctor,
-    ...doctors.filter(
-      (doctor) => doctor.available && doctor.id !== "admin-doctor",
-    ),
-  ];
+  const availableDoctors = doctors.filter((doctor) => doctor.available);
 
   const [selectedDate, setSelectedDate] = useState(
     appointmentData?.appointmentDate
@@ -47,19 +37,37 @@ export default function SlotSelectionStep({
       : new Date(),
   );
 
-  const slots = [];
+  const generateSlots = (backendSlots) => {
+    const now = new Date();
 
-  for (let hour = 9; hour <= 16; hour++) {
-    slots.push(
-      `${hour > 12 ? hour - 12 : hour}:00 ${hour >= 12 ? "PM" : "AM"}`,
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    const selected = new Date(
+      selectedDate.getFullYear(),
+      selectedDate.getMonth(),
+      selectedDate.getDate(),
     );
 
-    if (hour !== 16) {
-      slots.push(
-        `${hour > 12 ? hour - 12 : hour}:30 ${hour >= 12 ? "PM" : "AM"}`,
-      );
+    if (selected.getTime() !== today.getTime()) {
+      return backendSlots;
     }
-  }
+
+    return backendSlots.filter((slot) => {
+      const [time, period] = slot.split(" ");
+
+      let [hour, minute] = time.split(":").map(Number);
+
+      if (period === "PM" && hour !== 12) hour += 12;
+
+      if (period === "AM" && hour === 12) hour = 0;
+
+      const slotDate = new Date(selected);
+
+      slotDate.setHours(hour, minute, 0, 0);
+
+      return slotDate > now;
+    });
+  };
 
   const handleDoctorSelect = (doctorId) => {
     const doctor = availableDoctors.find(
@@ -71,7 +79,7 @@ export default function SlotSelectionStep({
     setAppointmentData((prev) => ({
       ...prev,
 
-      selectedDoctorId: doctor.id,
+      selectedDoctorId: Number(doctor.id),
 
       selectedDoctorName: doctor.fullName,
 
@@ -92,6 +100,33 @@ export default function SlotSelectionStep({
       slot,
     }));
   };
+
+  useEffect(() => {
+    async function loadSlots() {
+      if (!appointmentData.selectedDoctorId) {
+        setAvailableSlots([]);
+        return;
+      }
+
+      try {
+        setLoadingSlots(true);
+
+        const slots = await getAvailableSlots(
+          appointmentData.selectedDoctorId,
+          selectedDate.toISOString().split("T")[0],
+        );
+
+        setAvailableSlots(generateSlots(slots));
+      } catch (err) {
+        console.error(err);
+        setAvailableSlots([]);
+      } finally {
+        setLoadingSlots(false);
+      }
+    }
+
+    loadSlots();
+  }, [appointmentData.selectedDoctorId, selectedDate]);
 
   return (
     <>
@@ -164,8 +199,24 @@ export default function SlotSelectionStep({
   "
           >
             <Calendar
-              onChange={setSelectedDate}
+              onChange={(date) => {
+                setSelectedDate(date);
+
+                setAppointmentData((prev) => ({
+                  ...prev,
+                  appointmentDate: date.toISOString().split("T")[0],
+                  slot: "",
+                }));
+              }}
               value={selectedDate}
+              minDate={new Date()}
+              tileDisabled={({ date }) => {
+                const today = new Date();
+
+                today.setHours(0, 0, 0, 0);
+
+                return date < today;
+              }}
               className="appointment-calendar"
             />
           </div>
@@ -217,6 +268,10 @@ export default function SlotSelectionStep({
                 <div className="p-3 text-center text-muted-foreground">
                   Loading doctors...
                 </div>
+              ) : availableDoctors.length === 0 ? (
+                <div className="p-3 text-center text-muted-foreground">
+                  No doctors available.
+                </div>
               ) : (
                 availableDoctors.map((doctor) => (
                   <SelectItem key={doctor.id} value={String(doctor.id)}>
@@ -249,11 +304,21 @@ export default function SlotSelectionStep({
               sideOffset={8}
               className="z-[60] max-h-72 rounded-2xl border border-border bg-background/95 text-foreground backdrop-blur-md shadow-2xl"
             >
-              {slots.map((slot) => (
-                <SelectItem key={slot} value={slot}>
-                  {slot}
-                </SelectItem>
-              ))}
+              {loadingSlots ? (
+                <div className="p-3 text-center text-muted-foreground">
+                  Loading available slots...
+                </div>
+              ) : availableSlots.length > 0 ? (
+                availableSlots.map((slot) => (
+                  <SelectItem key={slot} value={slot}>
+                    {slot}
+                  </SelectItem>
+                ))
+              ) : (
+                <div className="p-3 text-center text-muted-foreground">
+                  No slots available for this doctor.
+                </div>
+              )}
             </SelectContent>
           </Select>
         </div>

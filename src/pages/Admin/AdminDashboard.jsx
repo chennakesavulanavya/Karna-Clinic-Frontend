@@ -1,6 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ClipboardList, UserRound, Settings, LogOut } from "lucide-react";
+
+import {
+  CalendarDays,
+  ClipboardList,
+  UserRound,
+  Stethoscope,
+  ClipboardCheck,
+  CheckCircle2,
+  XCircle,
+  ArrowRight,
+} from "lucide-react";
+
 import AdminLayout from "@/layouts/AdminLayout";
 
 import {
@@ -16,22 +27,19 @@ export default function AdminDashboard() {
     bookedAppointments: 0,
     completedAppointments: 0,
     cancelledAppointments: 0,
+    todayConsultations: 0,
+    completedConsultations: 0,
   });
 
   const [appointments, setAppointments] = useState([]);
 
-  function handleLogout() {
-    localStorage.removeItem("adminLoggedIn");
-
-    navigate("/admin/login");
-  }
-
   async function loadDashboard() {
     try {
-      const [dashboardData, appointmentData] = await Promise.all([
-        getDashboardStats(),
-        getRecentAppointments(),
-      ]);
+      const [dashboardData, appointmentData] =
+        await Promise.all([
+          getDashboardStats(),
+          getRecentAppointments(),
+        ]);
 
       setStats(dashboardData);
       setAppointments(appointmentData);
@@ -41,344 +49,525 @@ export default function AdminDashboard() {
   }
 
   useEffect(() => {
-    const fetchDashboard = async () => {
+    const fetchData = async () => {
       await loadDashboard();
     };
-    fetchDashboard();
+    fetchData();
   }, []);
+
+  const cards = [
+    {
+      title: "Total Appointments",
+      value: stats.totalAppointments,
+      icon: CalendarDays,
+      iconStyle:
+        "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400",
+      onClick: () => navigate("/admin/appointments"),
+    },
+    {
+      title: "Booked",
+      value: stats.bookedAppointments,
+      icon: CheckCircle2,
+      iconStyle:
+        "bg-green-50 text-green-600 dark:bg-green-950/40 dark:text-green-400",
+    },
+    {
+      title: "Today's Consultations",
+      value: stats.todayConsultations,
+      icon: Stethoscope,
+      iconStyle:
+        "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400",
+      onClick: () => navigate("/admin/consultations"),
+    },
+    {
+      title: "Completed Consultations",
+      value: stats.completedConsultations,
+      icon: ClipboardCheck,
+      iconStyle:
+        "bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400",
+      onClick: () =>
+        navigate("/admin/completed-consultations"),
+    },
+    {
+      title: "Completed",
+      value: stats.completedAppointments,
+      icon: ClipboardCheck,
+      iconStyle:
+        "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400",
+    },
+    {
+      title: "Cancelled",
+      value: stats.cancelledAppointments,
+      icon: XCircle,
+      iconStyle:
+        "bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400",
+    },
+  ];
 
   return (
     <AdminLayout>
-      <div className="min-h-screen bg-gray-100 p-6 md:p-8">
-        {/* HEADER */}
 
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-8 gap-4">
-          <div>
-            <h1
-              className="
-            text-3xl
-            md:text-4xl
-            font-bold
-            text-gray-900
-            "
-            >
-              🏥 Karna Clinic Dashboard
-            </h1>
+      <div className="mx-auto max-w-7xl space-y-8">
 
-            <p
-              className="
-            text-gray-500
-            mt-2
-            text-sm
-            md:text-base
-            "
-            >
-              Monitor appointments and clinic activity
-            </p>
-          </div>
+        {/* PAGE HEADER */}
 
-          <div className="flex flex-wrap gap-3">
+        <section>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+
+            <div>
+              <p className="mb-1 text-sm font-medium text-green-600">
+                Admin Portal
+              </p>
+
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+                Dashboard
+              </h1>
+
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Monitor appointments and clinic activity.
+              </p>
+            </div>
+
             <button
               onClick={() => navigate("/admin/appointments")}
               className="
-      flex
-      items-center
-      gap-2
-      bg-blue-600
-      hover:bg-blue-700
-      text-white
-      px-5
-      py-3
-      rounded-xl
-      font-medium
-      transition
-    "
+                inline-flex
+                w-full
+                items-center
+                justify-center
+                gap-2
+                rounded-xl
+                bg-green-600
+                px-4
+                py-3
+                text-sm
+                font-semibold
+                text-white
+                shadow-sm
+                transition
+                hover:bg-green-700
+                focus:outline-none
+                focus:ring-2
+                focus:ring-green-500
+                focus:ring-offset-2
+                sm:w-auto
+                dark:focus:ring-offset-slate-950
+              "
             >
               <ClipboardList size={18} />
+
               Manage Appointments
+
+              <ArrowRight size={16} />
             </button>
 
-            <button
-              onClick={() => navigate("/admin/doctors")}
-              className="
-      flex
-      items-center
-      gap-2
-      bg-emerald-600
-      hover:bg-emerald-700
-      text-white
-      px-5
-      py-3
-      rounded-xl
-      font-medium
-      transition
-    "
-            >
-              <UserRound size={18} />
-              Manage Doctors
-            </button>
-
-            <button
-              onClick={() => navigate("/admin/settings")}
-              className="
-    flex
-    items-center
-    gap-2
-    bg-purple-600
-    hover:bg-purple-700
-    text-white
-    px-5
-    py-3
-    rounded-xl
-    font-medium
-    transition
-  "
-            >
-              <Settings size={18} />
-              Settings
-            </button>
-
-            <button
-              onClick={handleLogout}
-              className="
-    flex
-    items-center
-    gap-2
-    bg-red-600
-    hover:bg-red-700
-    text-white
-    px-5
-    py-3
-    rounded-xl
-    font-medium
-    transition
-  "
-            >
-              <LogOut size={18} />
-              Logout
-            </button>
           </div>
-        </div>
+        </section>
 
-        {/* STATS CARDS */}
+        {/* STATISTICS */}
 
-        <div
-          className="
-        grid
-        grid-cols-1
-        sm:grid-cols-2
-        lg:grid-cols-4
-        gap-6
-        mb-10
-        "
-        >
-          <Card
-            title="Total Appointments"
-            value={stats.totalAppointments}
-            color="blue"
-            icon="📅"
-            onClick={() => navigate("/admin/appointments")}
+        <section>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+            {cards.map((card) => {
+              const Icon = card.icon;
+
+              return (
+                <button
+                  key={card.title}
+                  type="button"
+                  onClick={card.onClick}
+                  disabled={!card.onClick}
+                  className={`
+                    group
+                    rounded-2xl
+                    border
+                    border-slate-200
+                    bg-white
+                    p-5
+                    text-left
+                    shadow-sm
+                    transition
+                    dark:border-slate-800
+                    dark:bg-slate-900
+
+                    ${
+                      card.onClick
+                        ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-md"
+                        : "cursor-default"
+                    }
+                  `}
+                >
+                  <div className="flex items-start justify-between">
+
+                    <div>
+                      <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                        {card.title}
+                      </p>
+
+                      <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
+                        {card.value}
+                      </p>
+                    </div>
+
+                    <div
+                      className={`
+                        flex
+                        h-11
+                        w-11
+                        items-center
+                        justify-center
+                        rounded-xl
+                        ${card.iconStyle}
+                      `}
+                    >
+                      <Icon size={22} />
+                    </div>
+
+                  </div>
+                </button>
+              );
+            })}
+
+          </div>
+        </section>
+
+        {/* QUICK ACTIONS */}
+
+        <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+
+          <QuickAction
+            icon={UserRound}
+            title="Manage Doctors"
+            description="Add and update clinic doctors."
+            onClick={() => navigate("/admin/doctors")}
           />
 
-          <Card
-            title="Booked"
-            value={stats.bookedAppointments}
-            color="green"
-            icon="✅"
+          <QuickAction
+            icon={Stethoscope}
+            title="Today's Consultations"
+            description="View today's scheduled consultations."
+            onClick={() => navigate("/admin/consultations")}
           />
 
-          <Card
-            title="Completed"
-            value={stats.completedAppointments}
-            color="purple"
-            icon="🏥"
+          <QuickAction
+            icon={ClipboardCheck}
+            title="Completed Consultations"
+            description="Review completed consultations."
+            onClick={() =>
+              navigate("/admin/completed-consultations")
+            }
           />
 
-          <Card
-            title="Cancelled"
-            value={stats.cancelledAppointments}
-            color="red"
-            icon="❌"
-          />
-        </div>
+        </section>
 
         {/* RECENT APPOINTMENTS */}
 
-        <div
+        <section
           className="
-        bg-white
-        rounded-2xl
-        shadow-lg
-        p-6
-        "
+            overflow-hidden
+            rounded-2xl
+            border
+            border-slate-200
+            bg-white
+            shadow-sm
+            dark:border-slate-800
+            dark:bg-slate-900
+          "
         >
+
           <div
             className="
-          flex
-          items-center
-          justify-between
-          mb-6
-          "
-          >
-            <h2
-              className="
-            text-2xl
-            md:text-3xl
-            font-bold
-            text-gray-900
+              flex
+              flex-col
+              gap-3
+              border-b
+              border-slate-200
+              px-5
+              py-5
+              sm:flex-row
+              sm:items-center
+              sm:justify-between
+              dark:border-slate-800
             "
+          >
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                Recent Appointments
+              </h2>
+
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Latest appointment activity.
+              </p>
+            </div>
+
+            <button
+              onClick={() => navigate("/admin/appointments")}
+              className="
+                inline-flex
+                items-center
+                gap-1.5
+                self-start
+                text-sm
+                font-semibold
+                text-green-600
+                hover:text-green-700
+              "
             >
-              Recent Appointments
-            </h2>
+              View all
+              <ArrowRight size={16} />
+            </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table
-              className="
-            w-full
-            min-w-[700px]
-            border-collapse
-            "
-            >
+          {/* DESKTOP TABLE */}
+
+          <div className="hidden overflow-x-auto md:block">
+
+            <table className="w-full">
+
               <thead>
-                <tr
-                  className="
-                bg-gray-50
-                border-b
-                "
-                >
-                  <th className="py-4 px-4 text-left font-semibold text-gray-700">
+                <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40">
+
+                  <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Patient
                   </th>
 
-                  <th className="py-4 px-4 text-left font-semibold text-gray-700">
+                  <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Date
                   </th>
 
-                  <th className="py-4 px-4 text-left font-semibold text-gray-700">
+                  <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Time
                   </th>
 
-                  <th className="py-4 px-4 text-left font-semibold text-gray-700">
+                  <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Payment
                   </th>
 
-                  <th className="py-4 px-4 text-center font-semibold text-gray-700">
+                  <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Status
                   </th>
+
                 </tr>
               </thead>
 
               <tbody>
+
                 {appointments.length > 0 ? (
                   appointments.map((item) => (
                     <tr
                       key={item.id}
                       className="
-                      border-b
-                      hover:bg-gray-50
-                      transition-all
-                      duration-200
+                        border-b
+                        border-slate-100
+                        transition
+                        hover:bg-slate-50
+                        dark:border-slate-800
+                        dark:hover:bg-slate-800/40
                       "
                     >
-                      <td className="py-4 px-4 font-medium text-gray-800">
+
+                      <td className="px-5 py-4 text-sm font-semibold text-slate-800 dark:text-white">
                         {item.fullName}
                       </td>
 
-                      <td className="py-4 px-4 text-gray-700">
+                      <td className="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">
                         {item.appointmentDate}
                       </td>
 
-                      <td className="py-4 px-4 text-gray-700">{item.slot}</td>
+                      <td className="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">
+                        {item.slot}
+                      </td>
 
-                      <td className="py-4 px-4 font-semibold text-gray-800">
+                      <td className="px-5 py-4 text-sm font-semibold text-slate-800 dark:text-white">
                         ₹{item.paymentAmount}
                       </td>
 
-                      <td className="py-4 px-4 text-center">
-                        <span
-                          className={`
-                            inline-flex
-                            items-center
-                            justify-center
-                            px-4
-                            py-1.5
-                            rounded-full
-                            text-sm
-                            font-semibold
-
-                            ${
-                              item.status === "BOOKED"
-                                ? "bg-blue-100 text-blue-700"
-                                : item.status === "COMPLETED"
-                                  ? "bg-green-100 text-green-700"
-                                  : "bg-red-100 text-red-700"
-                            }
-                          `}
-                        >
-                          {item.status}
-                        </span>
+                      <td className="px-5 py-4 text-right">
+                        <StatusBadge status={item.status} />
                       </td>
+
                     </tr>
                   ))
                 ) : (
                   <tr>
                     <td
-                      colSpan="5"
-                      className="
-                    py-10
-                    text-center
-                    text-gray-500
-                    "
+                      colSpan={5}
+                      className="px-5 py-12 text-center text-sm text-slate-500"
                     >
                       No appointments found.
                     </td>
                   </tr>
                 )}
+
               </tbody>
+
             </table>
+
           </div>
-        </div>
+
+          {/* MOBILE CARDS */}
+
+          <div className="space-y-3 p-4 md:hidden">
+
+            {appointments.length > 0 ? (
+              appointments.map((item) => (
+                <div
+                  key={item.id}
+                  className="
+                    rounded-xl
+                    border
+                    border-slate-200
+                    p-4
+                    dark:border-slate-800
+                  "
+                >
+
+                  <div className="flex items-start justify-between gap-3">
+
+                    <div>
+                      <h3 className="font-semibold text-slate-900 dark:text-white">
+                        {item.fullName}
+                      </h3>
+
+                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                        {item.appointmentDate}
+                      </p>
+                    </div>
+
+                    <StatusBadge status={item.status} />
+
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+
+                    <div>
+                      <p className="text-xs text-slate-400">
+                        Time
+                      </p>
+
+                      <p className="mt-1 font-medium text-slate-700 dark:text-slate-200">
+                        {item.slot}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-slate-400">
+                        Payment
+                      </p>
+
+                      <p className="mt-1 font-semibold text-slate-700 dark:text-slate-200">
+                        ₹{item.paymentAmount}
+                      </p>
+                    </div>
+
+                  </div>
+
+                </div>
+              ))
+            ) : (
+              <p className="py-8 text-center text-sm text-slate-500">
+                No appointments found.
+              </p>
+            )}
+
+          </div>
+
+        </section>
+
       </div>
+
     </AdminLayout>
   );
 }
 
-function Card({ title, value, color, icon, onClick }) {
-  const colors = {
-    blue: "border-blue-500 text-blue-600",
+function QuickAction({
+  icon: Icon,
+  title,
+  description,
+  onClick,
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="
+        flex
+        items-center
+        gap-4
+        rounded-2xl
+        border
+        border-slate-200
+        bg-white
+        p-5
+        text-left
+        shadow-sm
+        transition
+        hover:-translate-y-0.5
+        hover:shadow-md
+        dark:border-slate-800
+        dark:bg-slate-900
+      "
+    >
+      <div
+        className="
+          flex
+          h-11
+          w-11
+          shrink-0
+          items-center
+          justify-center
+          rounded-xl
+          bg-green-50
+          text-green-600
+          dark:bg-green-950/40
+          dark:text-green-400
+        "
+      >
+        <Icon size={21} />
+      </div>
 
-    green: "border-green-500 text-green-600",
+      <div className="min-w-0">
+        <h3 className="font-semibold text-slate-900 dark:text-white">
+          {title}
+        </h3>
 
-    purple: "border-purple-500 text-purple-600",
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          {description}
+        </p>
+      </div>
+    </button>
+  );
+}
 
-    red: "border-red-500 text-red-600",
+function StatusBadge({ status }) {
+  const styles = {
+    BOOKED:
+      "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400",
+
+    COMPLETED:
+      "bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-400",
+
+    CANCELLED:
+      "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400",
+
+    IN_PROGRESS:
+      "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400",
   };
 
   return (
-    <div
-      onClick={onClick}
+    <span
       className={`
-        bg-white
-        p-6
-        rounded-2xl
-        shadow-md
-        border-l-8
-        cursor-pointer
-        hover:shadow-xl
-        hover:scale-[1.02]
-        transition-all
-        duration-300
-        ${colors[color]}
+        inline-flex
+        rounded-full
+        px-3
+        py-1
+        text-xs
+        font-semibold
+        ${styles[status] || "bg-slate-100 text-slate-600"}
       `}
     >
-      <div className="flex items-center justify-between">
-        <h3 className="text-gray-500 text-lg">{title}</h3>
-
-        <span className="text-2xl">{icon}</span>
-      </div>
-
-      <p className="text-5xl font-bold mt-4">{value}</p>
-    </div>
+      {status}
+    </span>
   );
 }

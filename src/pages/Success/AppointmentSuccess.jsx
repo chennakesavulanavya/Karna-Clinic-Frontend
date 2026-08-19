@@ -223,6 +223,7 @@ justify-center
         {/* HELP SECTION */}
         <div
           className="
+          help-section
           mt-8
           rounded-2xl
           border

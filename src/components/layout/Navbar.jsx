@@ -1,29 +1,19 @@
 import { useState } from "react";
 
-import {
-  Link,
-  NavLink,
-} from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 
-import {
-  Menu,
-  X,
-} from "lucide-react";
+import { Menu, X } from "lucide-react";
 
 import Container from "./Container";
+
 import ThemeToggle from "./ThemeToggle";
 
 import { Button } from "@/components/ui/button";
 
 function Navbar() {
-
-  const [
-    mobileMenuOpen,
-    setMobileMenuOpen,
-  ] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-
     <header
       className="
       border-b
@@ -35,9 +25,7 @@ function Navbar() {
       shadow-sm
       "
     >
-
       <Container>
-
         <div
           className="
           flex
@@ -46,7 +34,6 @@ function Navbar() {
           justify-between
           "
         >
-
           {/* LOGO */}
 
           <Link
@@ -57,34 +44,28 @@ function Navbar() {
             gap-3
             "
           >
-
             <img
               src="/logo.png"
-              alt="Karna Clinic Logo"
+              alt="Karna Clinic"
               className="
               w-12
               h-12
               rounded-full
               object-cover
-              shadow-md
               border
+              shadow-md
               "
             />
 
             <div>
-
               <h1
                 className="
                 text-xl
                 md:text-2xl
                 font-bold
-                tracking-tight
-                text-foreground
                 "
               >
-
                 Karna Clinic
-
               </h1>
 
               <p
@@ -93,16 +74,12 @@ function Navbar() {
                 text-muted-foreground
                 "
               >
-
                 Online Consultation
-
               </p>
-
             </div>
-
           </Link>
 
-          {/* DESKTOP NAVIGATION */}
+          {/* DESKTOP MENU */}
 
           <nav
             className="
@@ -112,57 +89,11 @@ function Navbar() {
             gap-8
             "
           >
+            <NavItem to="/">Home</NavItem>
 
-            <NavLink
-              to="/"
-              className={({ isActive }) =>
-                `
-                relative
-                text-sm
-                font-semibold
-                transition-all
-                duration-300
+            <NavItem to="/about">About</NavItem>
 
-                hover:text-primary
-
-                ${
-                  isActive
-                    ? "text-primary"
-                    : "text-muted-foreground"
-                }
-                `
-              }
-            >
-
-              Home
-
-            </NavLink>
-
-            <NavLink
-              to="/about"
-              className={({ isActive }) =>
-                `
-                relative
-                text-sm
-                font-semibold
-                transition-all
-                duration-300
-
-                hover:text-primary
-
-                ${
-                  isActive
-                    ? "text-primary"
-                    : "text-muted-foreground"
-                }
-                `
-              }
-            >
-
-              About
-
-            </NavLink>
-
+            <NavItem to="/find-prescription">Prescription</NavItem>
           </nav>
 
           {/* RIGHT SIDE */}
@@ -174,10 +105,9 @@ function Navbar() {
             gap-3
             "
           >
-
             <ThemeToggle />
 
-            {/* DESKTOP BOOK BUTTON */}
+            {/* DESKTOP BUTTON */}
 
             <Button
               asChild
@@ -193,229 +123,139 @@ function Navbar() {
 
               rounded-xl
               px-6
-              py-2
 
               font-semibold
-
-              shadow-lg
-
-              hover:scale-105
-              hover:shadow-xl
-
-              active:scale-95
-
-              transition-all
-              duration-300
               "
             >
-
-              <Link to="/appointment">
-
-                Book Appointment
-
-              </Link>
-
+              <Link to="/appointment">Book Appointment</Link>
             </Button>
 
-            {/* MOBILE MENU BUTTON */}
+            {/* MOBILE TOGGLE */}
 
             <button
-              onClick={() =>
-                setMobileMenuOpen(
-                  !mobileMenuOpen
-                )
-              }
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="
               md:hidden
 
               p-2
+
               rounded-xl
+
               border
 
               hover:bg-muted
-
-              active:scale-95
-
-              transition-all
-              duration-300
               "
             >
-
-              {
-
-                mobileMenuOpen
-
-                ?
-
-                <X className="h-5 w-5" />
-
-                :
-
-                <Menu className="h-5 w-5" />
-
-              }
-
+              {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
-
           </div>
-
         </div>
 
         {/* MOBILE MENU */}
 
-        {
+        {mobileMenuOpen && (
+          <div
+            className="
+            md:hidden
 
-          mobileMenuOpen && (
+            border-t
 
-            <div
+            py-6
+
+            space-y-4
+            "
+          >
+            <MobileItem to="/" close={() => setMobileMenuOpen(false)}>
+              Home
+            </MobileItem>
+
+            <MobileItem to="/about" close={() => setMobileMenuOpen(false)}>
+              About
+            </MobileItem>
+
+            <MobileItem
+              to="/find-prescription"
+              close={() => setMobileMenuOpen(false)}
+            >
+              Prescription
+            </MobileItem>
+
+            <Button
+              asChild
               className="
-              md:hidden
-              border-t
+              w-full
+
+              bg-black
+              text-white
+
+              dark:bg-white
+              dark:text-black
+
+              rounded-xl
+
               py-6
-              space-y-4
               "
             >
-
-              {/* HOME */}
-
-              <NavLink
-                to="/"
-                onClick={() =>
-                  setMobileMenuOpen(false)
-                }
-                className={({ isActive }) =>
-                  `
-                  block
-
-                  rounded-xl
-                  px-4
-                  py-3
-
-                  text-sm
-                  font-semibold
-
-                  transition-all
-                  duration-300
-
-                  active:scale-95
-
-                  ${
-                    isActive
-                      ? `
-                        bg-primary/10
-                        text-primary
-                        `
-                      : `
-                        hover:bg-muted
-                        hover:text-primary
-                        `
-                  }
-                  `
-                }
-              >
-
-                Home
-
-              </NavLink>
-
-              {/* ABOUT */}
-
-              <NavLink
-                to="/about"
-                onClick={() =>
-                  setMobileMenuOpen(false)
-                }
-                className={({ isActive }) =>
-                  `
-                  block
-
-                  rounded-xl
-                  px-4
-                  py-3
-
-                  text-sm
-                  font-semibold
-
-                  transition-all
-                  duration-300
-
-                  active:scale-95
-
-                  ${
-                    isActive
-                      ? `
-                        bg-primary/10
-                        text-primary
-                        `
-                      : `
-                        hover:bg-muted
-                        hover:text-primary
-                        `
-                  }
-                  `
-                }
-              >
-
-                About
-
-              </NavLink>
-
-              {/* MOBILE BUTTON */}
-
-              <Button
-                asChild
-                className="
-                w-full
-                mt-4
-
-                bg-black
-                text-white
-
-                dark:bg-white
-                dark:text-black
-
-                rounded-xl
-                py-6
-
-                font-semibold
-
-                shadow-lg
-
-                hover:scale-[1.02]
-                hover:shadow-xl
-
-                active:scale-95
-
-                transition-all
-                duration-300
-                "
-              >
-
-                <Link
-                  to="/appointment"
-                  onClick={() =>
-                    setMobileMenuOpen(false)
-                  }
-                >
-
-                  Book Appointment
-
-                </Link>
-
-              </Button>
-
-            </div>
-
-          )
-
-        }
-
+              <Link to="/appointment" onClick={() => setMobileMenuOpen(false)}>
+                Book Appointment
+              </Link>
+            </Button>
+          </div>
+        )}
       </Container>
-
     </header>
-
   );
+}
 
+function NavItem({ to, children }) {
+  return (
+    <NavLink
+      to={to}
+      className={({ isActive }) => `
+
+text-sm
+
+font-semibold
+
+transition
+
+
+${isActive ? "text-primary" : "text-muted-foreground hover:text-primary"}
+
+
+`}
+    >
+      {children}
+    </NavLink>
+  );
+}
+
+function MobileItem({ to, children, close }) {
+  return (
+    <NavLink
+      to={to}
+      onClick={close}
+      className={({ isActive }) => `
+
+block
+
+px-4
+
+py-3
+
+rounded-xl
+
+font-semibold
+
+
+${isActive ? "bg-primary/10 text-primary" : "hover:bg-muted"}
+
+
+`}
+    >
+      {children}
+    </NavLink>
+  );
 }
 
 export default Navbar;

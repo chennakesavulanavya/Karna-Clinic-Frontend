@@ -3,32 +3,32 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ======================
+   GLOBAL
+====================== */
+
 html,
 body,
 #root {
   width: 100%;
+
   overflow-x: hidden;
 }
 
 * {
-  transition:
-    background-color 0.25s ease,
-    color 0.25s ease,
-    border-color 0.25s ease;
-
   box-sizing: border-box;
 }
 
 :root {
   --background: #ffffff;
+
   --foreground: #09090b;
-  --muted: #f3f4f6;
 }
 
 .dark {
   --background: #09090b;
+
   --foreground: #fafafa;
-  --muted: #1f2937;
 }
 
 html {
@@ -36,271 +36,269 @@ html {
 }
 
 body {
+  margin: 0;
+
+  padding: 0;
+
   background: var(--background);
+
   color: var(--foreground);
 
-  font-family:
-    Arial,
-    Helvetica,
-    sans-serif;
-
-  margin: 0;
-  padding: 0;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
-/* ==========================
-   REACT CALENDAR
-========================== */
+/* ============================
+   APPLICATION UI
+============================ */
 
-/* Light Theme */
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(22, 163, 74, 0.2);
+}
+
+/* Better mobile scrolling */
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Prevent accidental horizontal scrolling */
+
+body {
+  min-width: 320px;
+}
+
+/* Smooth theme transition */
+
+body,
+button,
+a,
+aside,
+header,
+main,
+section,
+div {
+  transition-property:
+    background-color,
+    border-color,
+    color,
+    box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
+}
+
+/* ======================
+   CALENDAR
+====================== */
 
 .react-calendar {
   width: 100%;
+
   padding: 12px;
 
-  border-radius: 16px;
   border: none;
 
-  background: #ffffff;
+  border-radius: 16px;
+
+  background: white;
+
   color: #111827;
 }
 
 .react-calendar button {
   color: #111827;
+
   border-radius: 10px;
-  transition: 0.2s;
 }
 
 .react-calendar button:hover {
   background: #e5e7eb !important;
-  color: #111827 !important;
-}
-
-.react-calendar button:focus {
-  background: #dbeafe !important;
-  color: #111827 !important;
-}
-
-.react-calendar__navigation button {
-  color: #111827;
-  font-weight: 700;
-}
-
-.react-calendar__navigation button:hover {
-  background: #f3f4f6 !important;
-}
-
-.react-calendar__month-view__weekdays {
-  color: #4b5563;
-  font-weight: 700;
-}
-
-.react-calendar__month-view__weekdays abbr {
-  text-decoration: none;
-}
-
-.react-calendar__tile {
-  color: #111827;
-  padding: 12px;
 }
 
 .react-calendar__tile--active {
   background: #2563eb !important;
+
   color: white !important;
 }
 
-.react-calendar__tile--now {
-  background: #dbeafe !important;
-  color: #111827 !important;
-}
-
-.react-calendar__month-view__days__day--neighboringMonth {
-  color: #9ca3af;
-}
-
-/* Dark Theme */
-
 .dark .react-calendar {
   background: #09090b;
-  color: #fafafa;
+
+  color: white;
 }
 
 .dark .react-calendar button {
-  color: #fafafa;
-}
-
-.dark .react-calendar__navigation button {
-  color: #fafafa;
+  color: white;
 }
 
 .dark .react-calendar button:hover {
   background: #27272a !important;
-  color: white !important;
 }
 
-.dark .react-calendar__month-view__weekdays {
-  color: #d1d5db;
-}
-
-.dark .react-calendar__tile {
-  color: white;
-}
-
-.dark .react-calendar__tile--active {
-  background: #2563eb !important;
-  color: white !important;
-}
-
-.dark .react-calendar__tile--now {
-  background: #3f3f46 !important;
-  color: white !important;
-}
-
-.dark .react-calendar__month-view__days__day--neighboringMonth {
-  color: #6b7280;
-}
-
-/* ==========================
-   PDF / PRINT STYLES
-========================== */
-
-@media print {
-
-  @page {
-    size: A4 portrait;
-    margin: 8mm;
-  }
-
-  html,
-  body {
-    width: 210mm;
-    min-height: 297mm;
-
-    background: white !important;
-    color: black !important;
-
-    overflow: visible !important;
-
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
-  /* Hide all buttons during print */
-
-  .no-print,
-  button {
-    display: none !important;
-  }
-
-  /* Appointment receipt container */
-
-  #appointment-pdf,
-  #confirmation-card {
-    width: 100% !important;
-    max-width: 100% !important;
-
-    background: white !important;
-    color: black !important;
-
-    border: 1px solid #d1d5db !important;
-    border-radius: 16px !important;
-
-    box-shadow: none !important;
-
-    padding: 20px !important;
-    margin: 0 auto !important;
-
-    overflow: visible !important;
-
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-  }
-
-  /* Force ALL text visible */
-
-  #appointment-pdf *,
-  #confirmation-card * {
-    color: black !important;
-    border-color: #d1d5db !important;
-    background: transparent !important;
-  }
-
-  /* Keep help section visible */
-
-  #appointment-pdf .help-section,
-  #confirmation-card .help-section {
-    background: #f0fdf4 !important;
-    border: 1px solid #bbf7d0 !important;
-  }
-
-  table,
-  tr,
-  td,
-  th {
-    page-break-inside: avoid !important;
-  }
-
-  img {
-    max-width: 100%;
-  }
-
-  a {
-    text-decoration: none;
-    color: black !important;
-  }
-
-  body * {
-    page-break-inside: avoid !important;
-  }
-}
-
-
-/* ===========================
-   Calendar Responsive Fix
-=========================== */
-
-.appointment-calendar {
-  width: 100%;
-  max-width: 100%;
-  border: none;
-  background: transparent;
-}
-
-.appointment-calendar .react-calendar__month-view__weekdays {
-  font-size: 0.8rem;
-}
-
-.appointment-calendar .react-calendar__month-view__days button {
-  min-height: 42px;
-}
-
-.appointment-calendar button {
-  font-size: 0.95rem;
-}
+/* mobile calendar */
 
 @media (max-width: 640px) {
-
   .appointment-calendar {
-    width: 100%;
     font-size: 13px;
   }
 
   .appointment-calendar button {
     padding: 6px;
+
     min-height: 38px;
   }
+}
 
-  .appointment-calendar .react-calendar__navigation button {
-    min-width: 36px;
-    font-size: 16px;
+/* ==================================
+   PRINT COMMON
+================================== */
+
+@media print {
+  @page {
+    size: A4 portrait;
+
+    margin: 8mm;
   }
 
-  .appointment-calendar .react-calendar__month-view__weekdays {
-    font-size: 11px;
+  html,
+  body {
+    background: white !important;
+
+    color: black !important;
+
+    width: auto !important;
+
+    height: auto !important;
+
+    overflow: visible !important;
+
+    -webkit-print-color-adjust: exact;
+
+    print-color-adjust: exact;
   }
 
-  .appointment-calendar .react-calendar__month-view__days button {
-    min-height: 36px;
+  .no-print,
+  button {
+    display: none !important;
+  }
+}
+
+/* ==================================
+   APPOINTMENT PDF ONLY
+================================== */
+
+@media print {
+  body:has(#appointment-pdf) > * {
+    visibility: hidden !important;
   }
 
+  body:has(#appointment-pdf) #root {
+    visibility: visible !important;
+  }
+
+  body:has(#appointment-pdf) #appointment-pdf,
+  body:has(#appointment-pdf) #appointment-pdf * {
+    visibility: visible !important;
+  }
+
+  #appointment-pdf {
+    position: absolute !important;
+
+    top: 0;
+
+    left: 0;
+
+    width: 190mm !important;
+
+    margin: 0 !important;
+
+    padding: 10mm !important;
+
+    background: white !important;
+
+    color: black !important;
+
+    border: none !important;
+
+    box-shadow: none !important;
+  }
+
+  #appointment-pdf * {
+    color: black !important;
+
+    background: transparent !important;
+  }
+
+  #appointment-pdf .help-section {
+    background: #f0fdf4 !important;
+
+    border: 1px solid #86efac !important;
+  }
+}
+
+/* ==================================
+   PRESCRIPTION PDF ONLY
+================================== */
+
+@media print {
+  body:has(#prescription-pdf) > * {
+    visibility: hidden !important;
+  }
+
+  body:has(#prescription-pdf) #root {
+    visibility: visible !important;
+  }
+
+  body:has(#prescription-pdf) #prescription-pdf,
+  body:has(#prescription-pdf) #prescription-pdf * {
+    visibility: visible !important;
+  }
+
+  #prescription-pdf {
+    position: absolute !important;
+
+    top: 0;
+
+    left: 0;
+
+    width: 190mm !important;
+
+    padding: 10mm !important;
+
+    background: white !important;
+
+    color: black !important;
+
+    border: none !important;
+
+    box-shadow: none !important;
+  }
+
+  #prescription-pdf * {
+    color: black !important;
+
+    background: transparent !important;
+  }
+
+  #prescription-pdf .grid {
+    display: grid !important;
+
+    grid-template-columns: repeat(2, 1fr) !important;
+
+    gap: 8px !important;
+  }
+
+  #prescription-pdf .border {
+    border: 1px solid #999 !important;
+  }
 }

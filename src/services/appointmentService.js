@@ -1,71 +1,66 @@
-const API =
-`${import.meta.env.VITE_API_BASE_URL}/api/appointments`;
+const API = `${import.meta.env.VITE_API_BASE_URL}/api/appointments`;
 
-export async function saveAppointment(
-appointmentData
-){
+/* -----------------------------
+   Save Appointment
+------------------------------ */
 
-console.log(
-"Sending:",
-appointmentData
-);
+export async function saveAppointment(appointmentData) {
+  console.log("Sending:", appointmentData);
 
-const response=
-await fetch(
-API,
-{
-method:"POST",
+  const response = await fetch(API, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(appointmentData),
+  });
 
-headers:{
-"Content-Type":
-"application/json"
-},
+  console.log("Status:", response.status);
 
-body:JSON.stringify(
-appointmentData)
+  const data = await response.text();
 
-}
-);
+  console.log("Response:", data);
 
-console.log(
-"Status:",
-response.status
-);
+  if (!response.ok) {
+    throw new Error(data);
+  }
 
-const data=
-await response.text();
-
-console.log(
-"Response:",
-data
-);
-
-if(!response.ok){
-
-throw new Error(
-data
-);
-
+  return JSON.parse(data);
 }
 
-return JSON.parse(
-data
-);
+/* -----------------------------
+   Get Available Slots
+------------------------------ */
 
+export async function getAvailableSlots(doctorId, appointmentDate) {
+  if (!doctorId || !appointmentDate) {
+    return [];
+  }
+
+  const response = await fetch(
+    `${API}/available-slots?doctorId=${doctorId}&date=${appointmentDate}`,
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to load available slots");
+  }
+
+  return await response.json();
 }
+
+/* -----------------------------
+   Upload Payment Screenshot
+------------------------------ */
 
 export const uploadPaymentScreenshot = async (file) => {
   const formData = new FormData();
 
   formData.append("file", file);
 
-  const response = await fetch(
-    `${import.meta.env.VITE_API_BASE_URL}/api/appointments/upload-screenshot`,
-    {
-      method: "POST",
-      body: formData,
-    }
-  );
+  const response = await fetch(`${API}/upload-screenshot`, {
+    method: "POST",
+    body: formData,
+  });
 
   if (!response.ok) {
     throw new Error("Screenshot upload failed");
@@ -74,37 +69,25 @@ export const uploadPaymentScreenshot = async (file) => {
   return await response.text();
 };
 
-export const uploadMedicalReports =
-  async (files) => {
+/* -----------------------------
+   Upload Medical Reports
+------------------------------ */
 
-    const formData =
-      new FormData();
+export const uploadMedicalReports = async (files) => {
+  const formData = new FormData();
 
-    files.forEach((file) => {
+  files.forEach((file) => {
+    formData.append("files", file);
+  });
 
-      formData.append(
-        "files",
-        file
-      );
+  const response = await fetch(`${API}/upload-medical-reports`, {
+    method: "POST",
+    body: formData,
+  });
 
-    });
+  if (!response.ok) {
+    throw new Error("Medical report upload failed");
+  }
 
-    const response =
-      await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/appointments/upload-medical-reports`,
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
-
-    if (!response.ok) {
-
-      throw new Error(
-        "Medical report upload failed"
-      );
-
-    }
-
-    return await response.json();
+  return await response.json();
 };

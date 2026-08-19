@@ -1,128 +1,63 @@
-const API_URL =
-`${import.meta.env.VITE_API_BASE_URL}/api/appointments`;
+const API_URL = `${import.meta.env.VITE_API_BASE_URL}/api/appointments`;
 
-export async function
-getDashboardStats() {
+export async function getDashboardStats() {
+  try {
+    const response = await fetch(`${API_URL}/dashboard/stats`);
 
-    try {
-
-        const response =
-            await fetch(
-
-                `${API_URL}/dashboard/stats`
-
-            );
-
-        if (!response.ok) {
-
-            throw new Error(
-
-                "Failed to load dashboard stats"
-
-            );
-
-        }
-
-        return await response.json();
-
-    } catch (error) {
-
-        console.error(
-
-            "Dashboard stats error:",
-            error
-
-        );
-
-        return {
-
-            totalAppointments: 0,
-            bookedAppointments: 0,
-            completedAppointments: 0,
-            cancelledAppointments: 0
-
-        };
-
+    if (!response.ok) {
+      throw new Error("Failed to load dashboard stats");
     }
 
+    return await response.json();
+  } catch (error) {
+    console.error("Dashboard stats error:", error);
+
+    return {
+      totalAppointments: 0,
+
+      bookedAppointments: 0,
+
+      completedAppointments: 0,
+
+      cancelledAppointments: 0,
+
+      todayConsultations: 0,
+
+      completedConsultations: 0,
+    };
+  }
 }
 
-export async function
-getRecentAppointments() {
+export async function getRecentAppointments() {
+  try {
+    const response = await fetch(`${API_URL}/recent`);
 
-    try {
-
-        const response =
-            await fetch(
-
-                `${API_URL}/recent`
-
-            );
-
-        if (!response.ok) {
-
-            throw new Error(
-
-                "Failed to load appointments"
-
-            );
-
-        }
-
-        return await response.json();
-
-    } catch (error) {
-
-        console.error(
-
-            "Recent appointments error:",
-            error
-
-        );
-
-        return [];
-
+    if (!response.ok) {
+      throw new Error("Failed to load appointments");
     }
 
+    return await response.json();
+  } catch (error) {
+    console.error("Recent appointments error:", error);
+
+    return [];
+  }
 }
 
-export async function
-getAllAppointments(){
+export async function getAllAppointments() {
+  const response = await fetch(`${API_URL}/all`);
 
-const response =
-
-await fetch(
-
-`${API_URL}/all`
-
-);
-
-return response.json();
-
+  return response.json();
 }
 
-export async function
-updateAppointmentStatus(
+export async function updateAppointmentStatus(id, status) {
+  const response = await fetch(
+    `${API_URL}/${id}/status?status=${status}`,
 
-id,
-status
+    {
+      method: "PUT",
+    },
+  );
 
-){
-
-const response =
-
-await fetch(
-
-`${API_URL}/${id}/status?status=${status}`,
-
-{
-
-method:"PUT"
-
-}
-
-);
-
-return response.json();
-
+  return response.json();
 }
