@@ -17,12 +17,16 @@ import { useAppointment } from "@/hooks/useAppointment";
 
 /*
 |--------------------------------------------------------------------------
-| DEFAULT ADMIN DOCTOR
+| DEFAULT CLINIC ADMIN
 |--------------------------------------------------------------------------
-| When the doctors table is empty, the clinic admin will be used as the
-| default doctor so patients can still book appointments.
 |
-| This matches the existing admin/doctor record used by the application.
+| The admin is a permanent booking option.
+|
+| It does NOT need to exist in the doctors table.
+|
+| Existing appointment records use doctor ID 16 for the admin,
+| so we continue using that ID.
+|
 |--------------------------------------------------------------------------
 */
 
@@ -30,9 +34,13 @@ const DEFAULT_ADMIN_DOCTOR = {
   id: 16,
   fullName: "Karna Clinic Admin",
   specialization: "General Consultation",
+  qualification: "Medical Consultant",
+  experience: "",
+  bio: "Karna Clinic's primary consultation provider.",
   imageUrl: "",
   consultationFee: 350,
   available: true,
+  isAdmin: true,
 };
 
 export default function SlotSelectionStep({
@@ -41,43 +49,59 @@ export default function SlotSelectionStep({
   nextStep,
   prevStep,
 }) {
-  const { appointmentData, setAppointmentData } = useAppointment();
+  const { appointmentData, setAppointmentData } =
+    useAppointment();
 
   const [doctorOpen, setDoctorOpen] = useState(false);
   const [slotOpen, setSlotOpen] = useState(false);
 
-  const [availableSlots, setAvailableSlots] = useState([]);
-  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [availableSlots, setAvailableSlots] =
+    useState([]);
+
+  const [loadingSlots, setLoadingSlots] =
+    useState(false);
 
   /*
   |--------------------------------------------------------------------------
-  | AVAILABLE DOCTORS
+  | AVAILABLE EXTRA DOCTORS
   |--------------------------------------------------------------------------
   */
 
   const availableDoctors = useMemo(() => {
-    return doctors.filter((doctor) => doctor.available);
+    return doctors.filter(
+      (doctor) =>
+        doctor.available !== false &&
+        Number(doctor.id) !== DEFAULT_ADMIN_DOCTOR.id,
+    );
   }, [doctors]);
 
   /*
   |--------------------------------------------------------------------------
-  | FALLBACK ADMIN
+  | FINAL BOOKING DOCTOR LIST
   |--------------------------------------------------------------------------
   |
-  | Only use the admin when the doctors table is completely empty.
+  | ADMIN IS ALWAYS INCLUDED.
   |
+  | If there are no doctors:
+  |
+  |     Admin
+  |
+  | If there are extra doctors:
+  |
+  |     Admin
+  |     Dr. Lakshmi
+  |     Dr. X
+  |     Dr. Y
+  |
+  |--------------------------------------------------------------------------
   */
 
   const doctorsForBooking = useMemo(() => {
-    if (!loadingDoctors && doctors.length === 0) {
-      return [DEFAULT_ADMIN_DOCTOR];
-    }
-
-    return availableDoctors;
-  }, [doctors, availableDoctors, loadingDoctors]);
-
-  const usingDefaultAdmin =
-    !loadingDoctors && doctors.length === 0;
+    return [
+      DEFAULT_ADMIN_DOCTOR,
+      ...availableDoctors,
+    ];
+  }, [availableDoctors]);
 
   /*
   |--------------------------------------------------------------------------
@@ -88,7 +112,9 @@ export default function SlotSelectionStep({
   const [selectedDate, setSelectedDate] = useState(() => {
     if (appointmentData?.appointmentDate) {
       const [year, month, day] =
-        appointmentData.appointmentDate.split("-").map(Number);
+        appointmentData.appointmentDate
+          .split("-")
+          .map(Number);
 
       return new Date(year, month - 1, day);
     }
@@ -100,16 +126,18 @@ export default function SlotSelectionStep({
   |--------------------------------------------------------------------------
   | LOCAL DATE FORMAT
   |--------------------------------------------------------------------------
-  |
-  | Avoid toISOString() here because UTC conversion can move the date
-  | backwards depending on timezone.
-  |
   */
 
   const formatLocalDate = (date) => {
     const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
+
+    const month = String(
+      date.getMonth() + 1,
+    ).padStart(2, "0");
+
+    const day = String(
+      date.getDate(),
+    ).padStart(2, "0");
 
     return `${year}-${month}-${day}`;
   };
@@ -136,33 +164,51 @@ export default function SlotSelectionStep({
     );
 
     /*
-     * Future dates can use all backend slots.
+     * Future dates:
+     * return all backend slots.
      */
 
-    if (selected.getTime() !== today.getTime()) {
+    if (
+      selected.getTime() !== today.getTime()
+    ) {
       return backendSlots;
     }
 
     /*
-     * For today's date, remove slots that have already passed.
+     * Today's date:
+     * remove already-passed slots.
      */
 
     return backendSlots.filter((slot) => {
-      const [time, period] = slot.split(" ");
+      const [time, period] =
+        slot.split(" ");
 
-      let [hour, minute] = time.split(":").map(Number);
+      let [hour, minute] =
+        time.split(":").map(Number);
 
-      if (period === "PM" && hour !== 12) {
+      if (
+        period === "PM" &&
+        hour !== 12
+      ) {
         hour += 12;
       }
 
-      if (period === "AM" && hour === 12) {
+      if (
+        period === "AM" &&
+        hour === 12
+      ) {
         hour = 0;
       }
 
-      const slotDate = new Date(selected);
+      const slotDate =
+        new Date(selected);
 
-      slotDate.setHours(hour, minute, 0, 0);
+      slotDate.setHours(
+        hour,
+        minute,
+        0,
+        0,
+      );
 
       return slotDate > now;
     });
@@ -172,27 +218,39 @@ export default function SlotSelectionStep({
   |--------------------------------------------------------------------------
   | AUTOMATICALLY SELECT ADMIN
   |--------------------------------------------------------------------------
+  |
+  | If there is no selected doctor yet, select admin.
+  |
+  | This means the booking flow will never start with an
+  | empty doctor selection.
+  |--------------------------------------------------------------------------
   */
 
   useEffect(() => {
     if (
       !loadingDoctors &&
-      doctors.length === 0 &&
       !appointmentData.selectedDoctorId
     ) {
       setAppointmentData((prev) => ({
         ...prev,
 
-        selectedDoctorId: DEFAULT_ADMIN_DOCTOR.id,
-        selectedDoctorName: DEFAULT_ADMIN_DOCTOR.fullName,
+        selectedDoctorId:
+          DEFAULT_ADMIN_DOCTOR.id,
+
+        selectedDoctorName:
+          DEFAULT_ADMIN_DOCTOR.fullName,
+
         selectedDoctorSpecialization:
           DEFAULT_ADMIN_DOCTOR.specialization,
-        selectedDoctorPhoto: DEFAULT_ADMIN_DOCTOR.imageUrl,
-        consultationFee: DEFAULT_ADMIN_DOCTOR.consultationFee,
+
+        selectedDoctorPhoto:
+          DEFAULT_ADMIN_DOCTOR.imageUrl,
+
+        consultationFee:
+          DEFAULT_ADMIN_DOCTOR.consultationFee,
       }));
     }
   }, [
-    doctors.length,
     loadingDoctors,
     appointmentData.selectedDoctorId,
     setAppointmentData,
@@ -205,14 +263,18 @@ export default function SlotSelectionStep({
   */
 
   const handleDoctorSelect = (doctorId) => {
-    const doctor = doctorsForBooking.find(
-      (item) => String(item.id) === String(doctorId),
-    );
+    const doctor =
+      doctorsForBooking.find(
+        (item) =>
+          String(item.id) ===
+          String(doctorId),
+      );
 
     if (!doctor) return;
 
     /*
-     * Changing doctor should clear the previously selected slot.
+     * Clear previously selected slot
+     * when doctor changes.
      */
 
     setAvailableSlots([]);
@@ -220,18 +282,22 @@ export default function SlotSelectionStep({
     setAppointmentData((prev) => ({
       ...prev,
 
-      selectedDoctorId: Number(doctor.id),
+      selectedDoctorId:
+        Number(doctor.id),
 
-      selectedDoctorName: doctor.fullName,
+      selectedDoctorName:
+        doctor.fullName,
 
       selectedDoctorSpecialization:
-        doctor.specialization,
+        doctor.specialization ||
+        "General Consultation",
 
       selectedDoctorPhoto:
         doctor.imageUrl || "",
 
       consultationFee:
-        Number(doctor.consultationFee) || 350,
+        Number(doctor.consultationFee) ||
+        350,
 
       slot: "",
     }));
@@ -247,7 +313,8 @@ export default function SlotSelectionStep({
     setAppointmentData((prev) => ({
       ...prev,
 
-      appointmentDate: formatLocalDate(selectedDate),
+      appointmentDate:
+        formatLocalDate(selectedDate),
 
       slot,
     }));
@@ -267,7 +334,8 @@ export default function SlotSelectionStep({
     setAppointmentData((prev) => ({
       ...prev,
 
-      appointmentDate: formatLocalDate(date),
+      appointmentDate:
+        formatLocalDate(date),
 
       slot: "",
     }));
@@ -275,13 +343,15 @@ export default function SlotSelectionStep({
 
   /*
   |--------------------------------------------------------------------------
-  | LOAD AVAILABLE SLOTS
+  | LOAD SLOTS
   |--------------------------------------------------------------------------
   */
 
   useEffect(() => {
     async function loadSlots() {
-      if (!appointmentData.selectedDoctorId) {
+      if (
+        !appointmentData.selectedDoctorId
+      ) {
         setAvailableSlots([]);
         return;
       }
@@ -289,14 +359,18 @@ export default function SlotSelectionStep({
       try {
         setLoadingSlots(true);
 
-        const date = formatLocalDate(selectedDate);
+        const date =
+          formatLocalDate(selectedDate);
 
-        const slots = await getAvailableSlots(
-          appointmentData.selectedDoctorId,
-          date,
+        const slots =
+          await getAvailableSlots(
+            appointmentData.selectedDoctorId,
+            date,
+          );
+
+        setAvailableSlots(
+          generateSlots(slots || []),
         );
-
-        setAvailableSlots(generateSlots(slots || []));
       } catch (err) {
         console.error(
           "Failed to load appointment slots:",
@@ -321,11 +395,14 @@ export default function SlotSelectionStep({
   |--------------------------------------------------------------------------
   */
 
-  const selectedDoctor = doctorsForBooking.find(
-    (doctor) =>
-      String(doctor.id) ===
-      String(appointmentData.selectedDoctorId),
-  );
+  const selectedDoctor =
+    doctorsForBooking.find(
+      (doctor) =>
+        String(doctor.id) ===
+        String(
+          appointmentData.selectedDoctorId,
+        ),
+    );
 
   /*
   |--------------------------------------------------------------------------
@@ -360,9 +437,9 @@ export default function SlotSelectionStep({
           lg:p-8
         "
       >
-        {/* -------------------------------------------------------------- */}
+        {/* ============================================================ */}
         {/* HEADER */}
-        {/* -------------------------------------------------------------- */}
+        {/* ============================================================ */}
 
         <div className="mb-8">
           <div
@@ -408,75 +485,73 @@ export default function SlotSelectionStep({
               sm:text-base
             "
           >
-            Choose your preferred date, doctor and
-            available consultation time.
+            Choose your preferred date,
+            doctor and consultation time.
           </p>
         </div>
 
-        {/* -------------------------------------------------------------- */}
-        {/* DEFAULT ADMIN NOTICE */}
-        {/* -------------------------------------------------------------- */}
+        {/* ============================================================ */}
+        {/* ADMIN INFORMATION */}
+        {/* ============================================================ */}
 
-        {usingDefaultAdmin && (
+        <div
+          className="
+            mb-8
+            flex
+            items-start
+            gap-4
+            rounded-2xl
+            border
+            border-blue-500/20
+            bg-blue-500/5
+            p-4
+          "
+        >
           <div
             className="
-              mb-8
               flex
-              items-start
-              gap-4
-              rounded-2xl
-              border
-              border-blue-500/20
+              h-11
+              w-11
+              shrink-0
+              items-center
+              justify-center
+              rounded-xl
               bg-blue-500/10
-              p-4
+              text-xl
             "
           >
-            <div
+            👨‍⚕️
+          </div>
+
+          <div>
+            <p
               className="
-                flex
-                h-11
-                w-11
-                shrink-0
-                items-center
-                justify-center
-                rounded-xl
-                bg-blue-500/15
-                text-xl
+                font-semibold
+                text-foreground
               "
             >
-              👨‍⚕️
-            </div>
+              Karna Clinic Admin
+            </p>
 
-            <div>
-              <p
-                className="
-                  font-semibold
-                  text-foreground
-                "
-              >
-                Karna Clinic Admin
-              </p>
-
-              <p
-                className="
-                  mt-1
-                  text-sm
-                  leading-5
-                  text-muted-foreground
-                "
-              >
-                The clinic is currently accepting
-                appointments through the admin.
-                You can continue booking your
-                consultation normally.
-              </p>
-            </div>
+            <p
+              className="
+                mt-1
+                text-sm
+                leading-5
+                text-muted-foreground
+              "
+            >
+              The clinic admin is available
+              for consultations and can be
+              selected along with the clinic's
+              doctors.
+            </p>
           </div>
-        )}
+        </div>
 
-        {/* -------------------------------------------------------------- */}
+        {/* ============================================================ */}
         {/* DATE + DOCTOR */}
-        {/* -------------------------------------------------------------- */}
+        {/* ============================================================ */}
 
         <div
           className="
@@ -485,7 +560,9 @@ export default function SlotSelectionStep({
             lg:grid-cols-[1.1fr_0.9fr]
           "
         >
-          {/* DATE CARD */}
+          {/* ========================================================== */}
+          {/* DATE */}
+          {/* ========================================================== */}
 
           <div
             className="
@@ -515,7 +592,8 @@ export default function SlotSelectionStep({
                   text-muted-foreground
                 "
               >
-                Choose the day for your consultation.
+                Choose the day for your
+                consultation.
               </p>
             </div>
 
@@ -537,9 +615,15 @@ export default function SlotSelectionStep({
                 value={selectedDate}
                 minDate={new Date()}
                 tileDisabled={({ date }) => {
-                  const today = new Date();
+                  const today =
+                    new Date();
 
-                  today.setHours(0, 0, 0, 0);
+                  today.setHours(
+                    0,
+                    0,
+                    0,
+                    0,
+                  );
 
                   return date < today;
                 }}
@@ -548,7 +632,9 @@ export default function SlotSelectionStep({
             </div>
           </div>
 
-          {/* DOCTOR CARD */}
+          {/* ========================================================== */}
+          {/* DOCTOR */}
+          {/* ========================================================== */}
 
           <div
             className="
@@ -578,7 +664,8 @@ export default function SlotSelectionStep({
                   text-muted-foreground
                 "
               >
-                Choose the doctor for your consultation.
+                Select the doctor for your
+                consultation.
               </p>
             </div>
 
@@ -611,7 +698,9 @@ export default function SlotSelectionStep({
                         )
                       : ""
                   }
-                  onValueChange={handleDoctorSelect}
+                  onValueChange={
+                    handleDoctorSelect
+                  }
                 >
                   <SelectTrigger
                     className="
@@ -620,7 +709,6 @@ export default function SlotSelectionStep({
                       rounded-xl
                       border-border
                       bg-card
-                      text-left
                     "
                   >
                     <SelectValue placeholder="Choose Doctor" />
@@ -641,26 +729,40 @@ export default function SlotSelectionStep({
                       shadow-2xl
                     "
                   >
-                    {doctorsForBooking.map((doctor) => (
-                      <SelectItem
-                        key={doctor.id}
-                        value={String(doctor.id)}
-                      >
-                        <div className="flex flex-col">
-                          <span className="font-medium">
-                            {doctor.fullName}
-                          </span>
+                    {doctorsForBooking.map(
+                      (doctor) => (
+                        <SelectItem
+                          key={doctor.id}
+                          value={String(
+                            doctor.id,
+                          )}
+                        >
+                          <div className="flex flex-col">
+                            <span
+                              className="
+                                font-medium
+                              "
+                            >
+                              {doctor.fullName}
+                            </span>
 
-                          <span className="text-xs text-muted-foreground">
-                            {doctor.specialization}
-                          </span>
-                        </div>
-                      </SelectItem>
-                    ))}
+                            <span
+                              className="
+                                text-xs
+                                text-muted-foreground
+                              "
+                            >
+                              {doctor.specialization ||
+                                "General Consultation"}
+                            </span>
+                          </div>
+                        </SelectItem>
+                      ),
+                    )}
                   </SelectContent>
                 </Select>
 
-                {/* SELECTED DOCTOR INFO */}
+                {/* SELECTED DOCTOR */}
 
                 {selectedDoctor && (
                   <div
@@ -673,7 +775,13 @@ export default function SlotSelectionStep({
                       p-4
                     "
                   >
-                    <div className="flex items-center gap-3">
+                    <div
+                      className="
+                        flex
+                        items-center
+                        gap-3
+                      "
+                    >
                       <div
                         className="
                           flex
@@ -690,8 +798,12 @@ export default function SlotSelectionStep({
                       >
                         {selectedDoctor.imageUrl ? (
                           <img
-                            src={selectedDoctor.imageUrl}
-                            alt={selectedDoctor.fullName}
+                            src={
+                              selectedDoctor.imageUrl
+                            }
+                            alt={
+                              selectedDoctor.fullName
+                            }
                             className="
                               h-full
                               w-full
@@ -704,15 +816,42 @@ export default function SlotSelectionStep({
                       </div>
 
                       <div className="min-w-0">
-                        <p
+                        <div
                           className="
-                            truncate
-                            font-semibold
-                            text-foreground
+                            flex
+                            items-center
+                            gap-2
                           "
                         >
-                          {selectedDoctor.fullName}
-                        </p>
+                          <p
+                            className="
+                              truncate
+                              font-semibold
+                              text-foreground
+                            "
+                          >
+                            {
+                              selectedDoctor.fullName
+                            }
+                          </p>
+
+                          {selectedDoctor.isAdmin && (
+                            <span
+                              className="
+                                rounded-full
+                                bg-blue-500/10
+                                px-2
+                                py-0.5
+                                text-[10px]
+                                font-semibold
+                                text-blue-600
+                                dark:text-blue-400
+                              "
+                            >
+                              ADMIN
+                            </span>
+                          )}
+                        </div>
 
                         <p
                           className="
@@ -720,7 +859,9 @@ export default function SlotSelectionStep({
                             text-muted-foreground
                           "
                         >
-                          {selectedDoctor.specialization}
+                          {
+                            selectedDoctor.specialization
+                          }
                         </p>
                       </div>
                     </div>
@@ -731,9 +872,9 @@ export default function SlotSelectionStep({
           </div>
         </div>
 
-        {/* -------------------------------------------------------------- */}
+        {/* ============================================================ */}
         {/* TIME SLOT */}
-        {/* -------------------------------------------------------------- */}
+        {/* ============================================================ */}
 
         <div
           className="
@@ -765,7 +906,12 @@ export default function SlotSelectionStep({
               "
             >
               Available consultation times for{" "}
-              <span className="font-medium text-foreground">
+              <span
+                className="
+                  font-medium
+                  text-foreground
+                "
+              >
                 {selectedDate.toLocaleDateString(
                   "en-IN",
                   {
@@ -797,8 +943,12 @@ export default function SlotSelectionStep({
             <Select
               open={slotOpen}
               onOpenChange={setSlotOpen}
-              value={appointmentData.slot || ""}
-              onValueChange={handleSlotSelect}
+              value={
+                appointmentData.slot || ""
+              }
+              onValueChange={
+                handleSlotSelect
+              }
             >
               <SelectTrigger
                 className="
@@ -837,15 +987,18 @@ export default function SlotSelectionStep({
                   >
                     Loading available slots...
                   </div>
-                ) : availableSlots.length > 0 ? (
-                  availableSlots.map((slot) => (
-                    <SelectItem
-                      key={slot}
-                      value={slot}
-                    >
-                      {slot}
-                    </SelectItem>
-                  ))
+                ) : availableSlots.length >
+                  0 ? (
+                  availableSlots.map(
+                    (slot) => (
+                      <SelectItem
+                        key={slot}
+                        value={slot}
+                      >
+                        {slot}
+                      </SelectItem>
+                    ),
+                  )
                 ) : (
                   <div
                     className="
@@ -855,8 +1008,9 @@ export default function SlotSelectionStep({
                       text-muted-foreground
                     "
                   >
-                    No slots available for this doctor
-                    on the selected date.
+                    No slots available for
+                    this doctor on the selected
+                    date.
                   </div>
                 )}
               </SelectContent>
@@ -864,9 +1018,9 @@ export default function SlotSelectionStep({
           )}
         </div>
 
-        {/* -------------------------------------------------------------- */}
-        {/* APPOINTMENT SUMMARY */}
-        {/* -------------------------------------------------------------- */}
+        {/* ============================================================ */}
+        {/* SUMMARY */}
+        {/* ============================================================ */}
 
         {appointmentData.slot &&
           appointmentData.selectedDoctorName && (
@@ -907,32 +1061,67 @@ export default function SlotSelectionStep({
                 "
               >
                 <div>
-                  <p className="text-xs text-muted-foreground">
+                  <p
+                    className="
+                      text-xs
+                      text-muted-foreground
+                    "
+                  >
                     Doctor
                   </p>
 
-                  <p className="mt-1 font-medium text-foreground">
-                    {appointmentData.selectedDoctorName}
+                  <p
+                    className="
+                      mt-1
+                      font-medium
+                      text-foreground
+                    "
+                  >
+                    {
+                      appointmentData.selectedDoctorName
+                    }
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-xs text-muted-foreground">
+                  <p
+                    className="
+                      text-xs
+                      text-muted-foreground
+                    "
+                  >
                     Specialization
                   </p>
 
-                  <p className="mt-1 font-medium text-foreground">
+                  <p
+                    className="
+                      mt-1
+                      font-medium
+                      text-foreground
+                    "
+                  >
                     {appointmentData.selectedDoctorSpecialization ||
                       "General Consultation"}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-xs text-muted-foreground">
+                  <p
+                    className="
+                      text-xs
+                      text-muted-foreground
+                    "
+                  >
                     Date
                   </p>
 
-                  <p className="mt-1 font-medium text-foreground">
+                  <p
+                    className="
+                      mt-1
+                      font-medium
+                      text-foreground
+                    "
+                  >
                     {selectedDate.toLocaleDateString(
                       "en-IN",
                       {
@@ -946,17 +1135,37 @@ export default function SlotSelectionStep({
                 </div>
 
                 <div>
-                  <p className="text-xs text-muted-foreground">
+                  <p
+                    className="
+                      text-xs
+                      text-muted-foreground
+                    "
+                  >
                     Time
                   </p>
 
-                  <p className="mt-1 font-medium text-foreground">
+                  <p
+                    className="
+                      mt-1
+                      font-medium
+                      text-foreground
+                    "
+                  >
                     {appointmentData.slot}
                   </p>
                 </div>
 
-                <div className="sm:col-span-2">
-                  <p className="text-xs text-muted-foreground">
+                <div
+                  className="
+                    sm:col-span-2
+                  "
+                >
+                  <p
+                    className="
+                      text-xs
+                      text-muted-foreground
+                    "
+                  >
                     Consultation Fee
                   </p>
 
@@ -978,9 +1187,9 @@ export default function SlotSelectionStep({
             </div>
           )}
 
-        {/* -------------------------------------------------------------- */}
-        {/* NAVIGATION BUTTONS */}
-        {/* -------------------------------------------------------------- */}
+        {/* ============================================================ */}
+        {/* BUTTONS */}
+        {/* ============================================================ */}
 
         <div
           className="
