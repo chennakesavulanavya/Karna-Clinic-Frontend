@@ -44,13 +44,15 @@ export default function PatientDetailsStep({
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
       <div
-        className="rounded-3xl
-        border
-        border-border
-        bg-card
-        p-10
-        shadow-sm
-        space-y-8"
+        className="
+          rounded-3xl
+          border
+          border-border
+          bg-card
+          p-10
+          shadow-sm
+          space-y-8
+        "
       >
         {/* HEADER */}
         <div className="mb-10">
@@ -65,17 +67,23 @@ export default function PatientDetailsStep({
 
         {/* FORM GRID */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+
           {/* FULL NAME */}
           <div className="space-y-2">
             <Label className="text-foreground">
-              Full Name
+              Full Name <span className="text-red-500">*</span>
             </Label>
 
             <Input
               type="text"
               placeholder="Enter full name"
               {...register("fullName")}
-              className="bg-background border-border text-foreground placeholder:text-gray-500"
+              className="
+                bg-background
+                border-border
+                text-foreground
+                placeholder:text-gray-500
+              "
             />
 
             {errors.fullName && (
@@ -88,14 +96,19 @@ export default function PatientDetailsStep({
           {/* AGE */}
           <div className="space-y-2">
             <Label className="text-foreground">
-              Age
+              Age <span className="text-red-500">*</span>
             </Label>
 
             <Input
               type="number"
               placeholder="Enter age"
               {...register("age")}
-              className="bg-background border-border text-foreground placeholder:text-gray-500"
+              className="
+                bg-background
+                border-border
+                text-foreground
+                placeholder:text-gray-500
+              "
             />
 
             {errors.age && (
@@ -108,7 +121,7 @@ export default function PatientDetailsStep({
           {/* PHONE */}
           <div className="space-y-2">
             <Label className="text-foreground">
-              Phone Number
+              Phone Number <span className="text-red-500">*</span>
             </Label>
 
             <Input
@@ -123,7 +136,12 @@ export default function PatientDetailsStep({
 
                 setValue("phone", e.target.value);
               }}
-              className="bg-background border-border text-foreground placeholder:text-gray-500"
+              className="
+                bg-background
+                border-border
+                text-foreground
+                placeholder:text-gray-500
+              "
             />
 
             {errors.phone && (
@@ -133,17 +151,25 @@ export default function PatientDetailsStep({
             )}
           </div>
 
-          {/* EMAIL */}
+          {/* EMAIL - OPTIONAL */}
           <div className="space-y-2">
             <Label className="text-foreground">
-              Email Address
+              Email Address{" "}
+              <span className="text-gray-400 text-sm font-normal">
+                (Optional)
+              </span>
             </Label>
 
             <Input
               type="email"
-              placeholder="Enter email address"
+              placeholder="Enter email address (optional)"
               {...register("email")}
-              className="bg-background border-border text-foreground placeholder:text-gray-500"
+              className="
+                bg-background
+                border-border
+                text-foreground
+                placeholder:text-gray-500
+              "
             />
 
             {errors.email && (
@@ -161,14 +187,22 @@ export default function PatientDetailsStep({
             variant="outline"
             onClick={prevStep}
             disabled
-            className="border-white/20 text-foreground bg-transparent"
+            className="
+              border-white/20
+              text-foreground
+              bg-transparent
+            "
           >
             Previous
           </Button>
 
           <Button
             type="submit"
-            className="bg-white text-black hover:bg-gray-200"
+            className="
+              bg-white
+              text-black
+              hover:bg-gray-200
+            "
           >
             Next
           </Button>

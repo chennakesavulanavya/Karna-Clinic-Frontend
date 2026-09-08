@@ -71,7 +71,7 @@ export default function ManageDoctors() {
     qualification: "",
     experience: "",
     bio: "",
-    consultationFee: 350,
+    consultationFee: 400,
     displayOrder: 1,
     available: true,
     email: "",
@@ -171,8 +171,7 @@ export default function ManageDoctors() {
       !formData.qualification.trim() ||
       !formData.experience.trim() ||
       !formData.bio.trim() ||
-      !formData.email.trim() ||
-      !formData.phone.trim()
+      !formData.email.trim()
     ) {
       alert("Please fill all required fields");
       return;
@@ -221,7 +220,7 @@ export default function ManageDoctors() {
           available: formData.available,
           displayOrder: formData.displayOrder,
           email: formData.email,
-          phone: formData.phone,
+          phone: formData.phone.trim() || null,
           password: formData.password,
         });
 
@@ -244,7 +243,7 @@ export default function ManageDoctors() {
           available: true,
           displayOrder: doctors.length + 1,
           email: formData.email,
-          phone: formData.phone,
+          phone: formData.phone.trim() || null,
           password: formData.password,
         });
 
@@ -257,11 +256,7 @@ export default function ManageDoctors() {
     } catch (error) {
       console.error(error);
 
-      alert(
-        error?.response?.data ||
-          error?.message ||
-          "Operation Failed",
-      );
+      alert(error?.response?.data || error?.message || "Operation Failed");
     } finally {
       setLoading(false);
     }
@@ -299,11 +294,11 @@ export default function ManageDoctors() {
       qualification: doctor.qualification || "",
       experience: doctor.experience || "",
       bio: doctor.bio || "",
-      consultationFee: doctor.consultationFee || 350,
+      consultationFee: doctor.consultationFee || 400,
       available: doctor.available,
       displayOrder: doctor.displayOrder || 1,
       email: doctor.email || "",
-      phone: doctor.phone || "",
+      phone: doctor.phone?.trim() || null,
       password: "",
     });
 
@@ -325,9 +320,7 @@ export default function ManageDoctors() {
   const confirmUpdateDoctor = async () => {
     setShowEditConfirm(false);
 
-    await handleSubmit(
-      new Event("submit"),
-    );
+    await handleSubmit(new Event("submit"));
   };
 
   /*
@@ -347,9 +340,7 @@ export default function ManageDoctors() {
       console.error(error);
 
       alert(
-        error?.response?.data ||
-          error?.message ||
-          "Failed to delete doctor",
+        error?.response?.data || error?.message || "Failed to delete doctor",
       );
     }
   };
@@ -362,9 +353,7 @@ export default function ManageDoctors() {
 
   const totalDoctors = doctors.length;
 
-  const activeDoctors = doctors.filter(
-    (doctor) => doctor.available,
-  ).length;
+  const activeDoctors = doctors.filter((doctor) => doctor.available).length;
 
   const inactiveDoctors = totalDoctors - activeDoctors;
 
@@ -378,14 +367,12 @@ export default function ManageDoctors() {
     <AdminLayout>
       <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-white">
         <div className="mx-auto w-full max-w-[1500px] p-4 sm:p-6 lg:p-8">
-
           {/* ================================================================
               HEADER
           ================================================================ */}
 
           <div className="mb-8">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-
               <div>
                 <div className="mb-2 flex items-center gap-2 text-sm font-medium text-green-400">
                   <Stethoscope size={18} />
@@ -397,8 +384,8 @@ export default function ManageDoctors() {
                 </h1>
 
                 <p className="mt-2 max-w-2xl text-sm text-slate-500 dark:text-slate-600 dark:text-slate-400 sm:text-base">
-                  Manage doctor profiles, availability, consultation
-                  details and clinic team members.
+                  Manage doctor profiles, availability, consultation details and
+                  clinic team members.
                 </p>
               </div>
 
@@ -436,7 +423,6 @@ export default function ManageDoctors() {
           ================================================================ */}
 
           <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-
             <StatCard
               icon={<Users size={20} />}
               label="Total Doctors"
@@ -457,7 +443,6 @@ export default function ManageDoctors() {
               value={inactiveDoctors}
               iconClass="bg-red-500/10 text-red-400"
             />
-
           </div>
 
           {/* ================================================================
@@ -484,13 +469,10 @@ export default function ManageDoctors() {
               shadow-xl
             "
           >
-
             {/* FORM HEADER */}
 
             <div className="border-b border-slate-200 dark:border-slate-800 p-5 sm:p-6 lg:p-7">
-
               <div className="flex items-start gap-4">
-
                 <div
                   className="
                     flex
@@ -504,18 +486,12 @@ export default function ManageDoctors() {
                     text-green-400
                   "
                 >
-                  {editingDoctor ? (
-                    <Edit3 size={22} />
-                  ) : (
-                    <Plus size={22} />
-                  )}
+                  {editingDoctor ? <Edit3 size={22} /> : <Plus size={22} />}
                 </div>
 
                 <div>
                   <h2 className="text-xl font-bold sm:text-2xl">
-                    {editingDoctor
-                      ? "Edit Doctor"
-                      : "Add New Doctor"}
+                    {editingDoctor ? "Edit Doctor" : "Add New Doctor"}
                   </h2>
 
                   <p className="mt-1 text-sm text-slate-500">
@@ -524,19 +500,15 @@ export default function ManageDoctors() {
                       : "Add a new doctor to the Karna Clinic team."}
                   </p>
                 </div>
-
               </div>
-
             </div>
 
             <div className="space-y-8 p-5 sm:p-6 lg:p-7">
-
               {/* ============================================================
                   PROFILE IMAGE
               ============================================================ */}
 
               <div>
-
                 <div className="mb-4">
                   <h3 className="text-base font-semibold">
                     Doctor Profile Photo
@@ -577,9 +549,7 @@ export default function ManageDoctors() {
 
                   {imagePreview ? (
                     <div className="flex flex-col items-center">
-
                       <div className="relative">
-
                         <img
                           src={imagePreview}
                           alt="Doctor Preview"
@@ -614,7 +584,6 @@ export default function ManageDoctors() {
                         >
                           <Camera size={16} />
                         </div>
-
                       </div>
 
                       <p className="mt-5 text-sm font-semibold text-slate-900 dark:text-white">
@@ -624,7 +593,6 @@ export default function ManageDoctors() {
                       <p className="mt-1 text-xs text-slate-500">
                         Click to select another image
                       </p>
-
                     </div>
                   ) : (
                     <>
@@ -646,9 +614,7 @@ export default function ManageDoctors() {
 
                       <p className="text-sm font-semibold">
                         Upload Doctor Photo
-                        <span className="ml-1 text-red-400">
-                          *
-                        </span>
+                        <span className="ml-1 text-red-400">*</span>
                       </p>
 
                       <p className="mt-2 text-xs text-slate-500">
@@ -660,9 +626,7 @@ export default function ManageDoctors() {
                       </p>
                     </>
                   )}
-
                 </label>
-
               </div>
 
               {/* ============================================================
@@ -674,85 +638,56 @@ export default function ManageDoctors() {
                 title="Basic Information"
                 description="Enter the doctor's professional information."
               >
-
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-
-                  <FormField
-                    label="Doctor Name"
-                    required
-                  >
+                  <FormField label="Doctor Name" required>
                     <Input
                       required
                       className="h-12 rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 dark:text-slate-600 focus-visible:ring-green-500"
                       placeholder="e.g. Dr. Priya Sharma"
                       value={formData.fullName}
                       onChange={(e) =>
-                        updateFormField(
-                          "fullName",
-                          e.target.value,
-                        )
+                        updateFormField("fullName", e.target.value)
                       }
                     />
                   </FormField>
 
-                  <FormField
-                    label="Specialization"
-                    required
-                  >
+                  <FormField label="Specialization" required>
                     <Input
                       required
                       className="h-12 rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 dark:text-slate-600 focus-visible:ring-green-500"
                       placeholder="e.g. Cardiologist"
                       value={formData.specialization}
                       onChange={(e) =>
-                        updateFormField(
-                          "specialization",
-                          e.target.value,
-                        )
+                        updateFormField("specialization", e.target.value)
                       }
                     />
                   </FormField>
 
-                  <FormField
-                    label="Qualification"
-                    required
-                  >
+                  <FormField label="Qualification" required>
                     <Input
                       required
                       className="h-12 rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 dark:text-slate-600 focus-visible:ring-green-500"
                       placeholder="e.g. MBBS, MD"
                       value={formData.qualification}
                       onChange={(e) =>
-                        updateFormField(
-                          "qualification",
-                          e.target.value,
-                        )
+                        updateFormField("qualification", e.target.value)
                       }
                     />
                   </FormField>
 
-                  <FormField
-                    label="Experience"
-                    required
-                  >
+                  <FormField label="Experience" required>
                     <Input
                       required
                       className="h-12 rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 dark:text-slate-600 focus-visible:ring-green-500"
                       placeholder="e.g. 10 Years"
                       value={formData.experience}
                       onChange={(e) =>
-                        updateFormField(
-                          "experience",
-                          e.target.value,
-                        )
+                        updateFormField("experience", e.target.value)
                       }
                     />
                   </FormField>
 
-                  <FormField
-                    label="Consultation Fee"
-                    required
-                  >
+                  <FormField label="Consultation Fee" required>
                     <div className="relative">
                       <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-500">
                         ₹
@@ -763,7 +698,7 @@ export default function ManageDoctors() {
                         type="number"
                         min="1"
                         className="h-12 rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 dark:text-slate-600 focus-visible:ring-green-500"
-                        placeholder="350"
+                        placeholder="400"
                         value={formData.consultationFee}
                         onChange={(e) =>
                           updateFormField(
@@ -774,14 +709,9 @@ export default function ManageDoctors() {
                       />
                     </div>
                   </FormField>
-
                 </div>
 
-                <FormField
-                  label="Doctor Biography"
-                  required
-                  className="mt-4"
-                >
+                <FormField label="Doctor Biography" required className="mt-4">
                   <Textarea
                     required
                     rows={5}
@@ -796,15 +726,9 @@ export default function ManageDoctors() {
                     "
                     placeholder="Write a short professional biography..."
                     value={formData.bio}
-                    onChange={(e) =>
-                      updateFormField(
-                        "bio",
-                        e.target.value,
-                      )
-                    }
+                    onChange={(e) => updateFormField("bio", e.target.value)}
                   />
                 </FormField>
-
               </FormSection>
 
               {/* ============================================================
@@ -816,42 +740,29 @@ export default function ManageDoctors() {
                 title="Contact & Login"
                 description="Doctor contact details and login credentials."
               >
-
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-
-                  <FormField
-                    label="Doctor Email"
-                    required
-                  >
+                  <FormField label="Doctor Email" required>
                     <Input
                       required
                       type="email"
                       className="h-12 rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 dark:text-slate-600 focus-visible:ring-green-500"
                       placeholder="doctor@example.com"
                       value={formData.email}
-                      onChange={(e) =>
-                        updateFormField(
-                          "email",
-                          e.target.value,
-                        )
-                      }
+                      onChange={(e) => updateFormField("email", e.target.value)}
                     />
                   </FormField>
 
-                  <FormField
-                    label="Phone Number"
-                    required
-                  >
+                  <FormField label="Phone Number" hint="Optional">
                     <Input
-                      required
                       type="tel"
-                      className="h-12 rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 dark:text-slate-600 focus-visible:ring-green-500"
-                      placeholder="Doctor phone number"
+                      maxLength={10}
+                      className="h-12 rounded-xl border-slate-700 bg-slate-950 text-white placeholder:text-slate-600 focus-visible:ring-green-500"
+                      placeholder="Doctor phone number (optional)"
                       value={formData.phone}
                       onChange={(e) =>
                         updateFormField(
                           "phone",
-                          e.target.value,
+                          e.target.value.replace(/\D/g, "").slice(0, 10),
                         )
                       }
                     />
@@ -877,16 +788,11 @@ export default function ManageDoctors() {
                       }
                       value={formData.password}
                       onChange={(e) =>
-                        updateFormField(
-                          "password",
-                          e.target.value,
-                        )
+                        updateFormField("password", e.target.value)
                       }
                     />
                   </FormField>
-
                 </div>
-
               </FormSection>
 
               {/* ============================================================
@@ -894,7 +800,6 @@ export default function ManageDoctors() {
               ============================================================ */}
 
               <div className="flex flex-col gap-3 border-t border-slate-200 dark:border-slate-800 pt-6 sm:flex-row sm:justify-end">
-
                 {editingDoctor && (
                   <Button
                     type="button"
@@ -944,9 +849,7 @@ export default function ManageDoctors() {
                         "
                       />
 
-                      {editingDoctor
-                        ? "Updating..."
-                        : "Adding..."}
+                      {editingDoctor ? "Updating..." : "Adding..."}
                     </>
                   ) : editingDoctor ? (
                     <>
@@ -960,9 +863,7 @@ export default function ManageDoctors() {
                     </>
                   )}
                 </Button>
-
               </div>
-
             </div>
           </form>
 
@@ -971,13 +872,9 @@ export default function ManageDoctors() {
           ================================================================ */}
 
           <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-
             <div>
               <div className="flex items-center gap-2">
-                <Stethoscope
-                  size={22}
-                  className="text-green-400"
-                />
+                <Stethoscope size={22} className="text-green-400" />
 
                 <h2 className="text-2xl font-bold sm:text-3xl">
                   Doctor Directory
@@ -1010,7 +907,6 @@ export default function ManageDoctors() {
                 {totalDoctors !== 1 ? "s" : ""}
               </span>
             </div>
-
           </div>
 
           {/* ================================================================
@@ -1018,7 +914,6 @@ export default function ManageDoctors() {
           ================================================================ */}
 
           <div className="space-y-5">
-
             {doctors.length === 0 ? (
               <EmptyDoctors />
             ) : (
@@ -1036,13 +931,10 @@ export default function ManageDoctors() {
                       console.error(error);
                     }
                   }}
-                  onDelete={() =>
-                    setDeleteDoctorId(doctor.id)
-                  }
+                  onDelete={() => setDeleteDoctorId(doctor.id)}
                 />
               ))
             )}
-
           </div>
 
           {/* ================================================================
@@ -1062,13 +954,11 @@ export default function ManageDoctors() {
               "
             >
               <DialogHeader>
-                <DialogTitle className="text-xl">
-                  Delete Doctor
-                </DialogTitle>
+                <DialogTitle className="text-xl">Delete Doctor</DialogTitle>
 
                 <DialogDescription className="text-slate-500 dark:text-slate-600 dark:text-slate-400">
-                  Are you sure you want to delete this doctor?
-                  This action cannot be undone.
+                  Are you sure you want to delete this doctor? This action
+                  cannot be undone.
                 </DialogDescription>
               </DialogHeader>
 
@@ -1086,10 +976,7 @@ export default function ManageDoctors() {
                   Cancel
                 </Button>
 
-                <Button
-                  variant="destructive"
-                  onClick={handleDeleteDoctor}
-                >
+                <Button variant="destructive" onClick={handleDeleteDoctor}>
                   <Trash2 size={16} className="mr-2" />
                   Delete Doctor
                 </Button>
@@ -1101,10 +988,7 @@ export default function ManageDoctors() {
               UPDATE CONFIRMATION
           ================================================================ */}
 
-          <Dialog
-            open={showEditConfirm}
-            onOpenChange={setShowEditConfirm}
-          >
+          <Dialog open={showEditConfirm} onOpenChange={setShowEditConfirm}>
             <DialogContent
               className="
                 border
@@ -1114,9 +998,7 @@ export default function ManageDoctors() {
               "
             >
               <DialogHeader>
-                <DialogTitle className="text-xl">
-                  Update Doctor
-                </DialogTitle>
+                <DialogTitle className="text-xl">Update Doctor</DialogTitle>
 
                 <DialogDescription className="text-slate-500 dark:text-slate-600 dark:text-slate-400">
                   Save the changes made to this doctor's profile?
@@ -1126,9 +1008,7 @@ export default function ManageDoctors() {
               <DialogFooter className="gap-2">
                 <Button
                   variant="outline"
-                  onClick={() =>
-                    setShowEditConfirm(false)
-                  }
+                  onClick={() => setShowEditConfirm(false)}
                   className="
                     border-slate-300 dark:border-slate-700
                     bg-transparent
@@ -1153,7 +1033,6 @@ export default function ManageDoctors() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-
         </div>
       </div>
     </AdminLayout>
@@ -1164,12 +1043,7 @@ export default function ManageDoctors() {
    STAT CARD
 ========================================================================== */
 
-function StatCard({
-  icon,
-  label,
-  value,
-  iconClass,
-}) {
+function StatCard({ icon, label, value, iconClass }) {
   return (
     <div
       className="
@@ -1184,7 +1058,6 @@ function StatCard({
       "
     >
       <div className="flex items-center gap-4">
-
         <div
           className={`
             flex
@@ -1201,15 +1074,10 @@ function StatCard({
         </div>
 
         <div>
-          <p className="text-sm text-slate-500">
-            {label}
-          </p>
+          <p className="text-sm text-slate-500">{label}</p>
 
-          <p className="mt-1 text-2xl font-bold">
-            {value}
-          </p>
+          <p className="mt-1 text-2xl font-bold">{value}</p>
         </div>
-
       </div>
     </div>
   );
@@ -1219,17 +1087,10 @@ function StatCard({
    FORM SECTION
 ========================================================================== */
 
-function FormSection({
-  icon,
-  title,
-  description,
-  children,
-}) {
+function FormSection({ icon, title, description, children }) {
   return (
     <section>
-
       <div className="mb-5 flex items-start gap-3">
-
         <div
           className="
             flex
@@ -1247,19 +1108,13 @@ function FormSection({
         </div>
 
         <div>
-          <h3 className="font-semibold">
-            {title}
-          </h3>
+          <h3 className="font-semibold">{title}</h3>
 
-          <p className="mt-1 text-xs text-slate-500">
-            {description}
-          </p>
+          <p className="mt-1 text-xs text-slate-500">{description}</p>
         </div>
-
       </div>
 
       {children}
-
     </section>
   );
 }
@@ -1277,17 +1132,10 @@ function FormField({
 }) {
   return (
     <div className={className}>
-
       <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
-
         {label}
 
-        {required && (
-          <span className="ml-1 text-red-400">
-            *
-          </span>
-        )}
-
+        {required && <span className="ml-1 text-red-400">*</span>}
       </label>
 
       {children}
@@ -1297,7 +1145,6 @@ function FormField({
           {hint}
         </p>
       )}
-
     </div>
   );
 }
@@ -1306,13 +1153,7 @@ function FormField({
    DOCTOR CARD
 ========================================================================== */
 
-function DoctorCard({
-  doctor,
-  getDoctorImage,
-  onEdit,
-  onToggle,
-  onDelete,
-}) {
+function DoctorCard({ doctor, getDoctorImage, onEdit, onToggle, onDelete }) {
   return (
     <div
       className="
@@ -1326,15 +1167,12 @@ function DoctorCard({
         hover:border-slate-300 dark:border-slate-700
       "
     >
-
       <div className="flex flex-col gap-6 p-5 sm:p-6 lg:flex-row">
-
         {/* ================================================================
             IMAGE
         ================================================================ */}
 
         <div className="flex shrink-0 justify-center lg:block">
-
           <div
             className="
               relative
@@ -1350,7 +1188,6 @@ function DoctorCard({
               sm:w-48
             "
           >
-
             <img
               src={getDoctorImage(doctor.imageUrl)}
               alt={doctor.fullName}
@@ -1360,8 +1197,7 @@ function DoctorCard({
                 object-cover
               "
               onError={(e) => {
-                e.target.src =
-                  "https://placehold.co/300x300?text=Doctor";
+                e.target.src = "https://placehold.co/300x300?text=Doctor";
               }}
             />
 
@@ -1385,13 +1221,9 @@ function DoctorCard({
                 }
               `}
             >
-              {doctor.available
-                ? "Available"
-                : "Unavailable"}
+              {doctor.available ? "Available" : "Unavailable"}
             </div>
-
           </div>
-
         </div>
 
         {/* ================================================================
@@ -1399,34 +1231,24 @@ function DoctorCard({
         ================================================================ */}
 
         <div className="min-w-0 flex-1">
-
           {/* Name */}
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-
             <div>
-
               <div className="flex items-center gap-2">
-
-                <Stethoscope
-                  size={18}
-                  className="text-green-400"
-                />
+                <Stethoscope size={18} className="text-green-400" />
 
                 <h3 className="text-xl font-bold sm:text-2xl">
                   {doctor.fullName}
                 </h3>
-
               </div>
 
               <p className="mt-1 text-sm font-medium text-green-400">
                 {doctor.specialization}
               </p>
-
             </div>
 
             <div className="text-left sm:text-right">
-
               <p className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-600">
                 Consultation Fee
               </p>
@@ -1434,24 +1256,15 @@ function DoctorCard({
               <p className="mt-1 text-xl font-bold text-green-400">
                 ₹{doctor.consultationFee}
               </p>
-
             </div>
-
           </div>
 
           {/* Details */}
 
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <DoctorInfo label="Qualification" value={doctor.qualification} />
 
-            <DoctorInfo
-              label="Qualification"
-              value={doctor.qualification}
-            />
-
-            <DoctorInfo
-              label="Experience"
-              value={doctor.experience}
-            />
+            <DoctorInfo label="Experience" value={doctor.experience} />
 
             <DoctorInfo
               label="Email"
@@ -1465,16 +1278,12 @@ function DoctorCard({
               icon={<Phone size={14} />}
             />
 
-            <DoctorInfo
-              label="Doctor ID"
-              value={doctor.id}
-            />
+            <DoctorInfo label="Doctor ID" value={doctor.id} />
 
             <DoctorInfo
               label="Display Order"
               value={doctor.displayOrder ?? "-"}
             />
-
           </div>
 
           {/* Bio */}
@@ -1489,7 +1298,6 @@ function DoctorCard({
               p-4
             "
           >
-
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-600">
               Biography
             </p>
@@ -1497,13 +1305,11 @@ function DoctorCard({
             <p className="text-sm leading-6 text-slate-500 dark:text-slate-600 dark:text-slate-400">
               {doctor.bio || "No biography available."}
             </p>
-
           </div>
 
           {/* Actions */}
 
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-
             <Button
               onClick={onEdit}
               className="
@@ -1563,13 +1369,9 @@ function DoctorCard({
               <Trash2 size={16} className="mr-2" />
               Delete
             </Button>
-
           </div>
-
         </div>
-
       </div>
-
     </div>
   );
 }
@@ -1578,11 +1380,7 @@ function DoctorCard({
    DOCTOR INFO
 ========================================================================== */
 
-function DoctorInfo({
-  label,
-  value,
-  icon,
-}) {
+function DoctorInfo({ label, value, icon }) {
   return (
     <div
       className="
@@ -1594,21 +1392,17 @@ function DoctorInfo({
         p-3
       "
     >
-
       <div className="mb-1 flex items-center gap-1.5 text-slate-500 dark:text-slate-600">
-
         {icon}
 
         <p className="text-[11px] font-semibold uppercase tracking-wider">
           {label}
         </p>
-
       </div>
 
       <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-200">
         {value || "-"}
       </p>
-
     </div>
   );
 }
@@ -1629,7 +1423,6 @@ function EmptyDoctors() {
         text-center
       "
     >
-
       <div
         className="
           mx-auto
@@ -1647,14 +1440,11 @@ function EmptyDoctors() {
         <Stethoscope size={25} />
       </div>
 
-      <h3 className="font-semibold">
-        No Doctors Added
-      </h3>
+      <h3 className="font-semibold">No Doctors Added</h3>
 
       <p className="mt-1 text-sm text-slate-500">
         Add your first doctor using the form above.
       </p>
-
     </div>
   );
 }

@@ -15,7 +15,9 @@ export const patientSchema = z.object({
 
   email: z
     .string()
-    .email("Valid email required"),
+    .email("Valid email required")
+    .optional()
+    .or(z.literal("")),
 });
 
 export const medicalSchema = z.object({

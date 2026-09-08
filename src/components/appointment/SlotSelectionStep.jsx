@@ -32,13 +32,13 @@ import { useAppointment } from "@/hooks/useAppointment";
 
 const DEFAULT_ADMIN_DOCTOR = {
   id: 16,
-  fullName: "Karna Clinic Admin",
+  fullName: "Sravanthi Niveditha Reddy",
   specialization: "General Consultation",
   qualification: "Medical Consultant",
-  experience: "",
+  experience: "8 years",
   bio: "Karna Clinic's primary consultation provider.",
   imageUrl: "",
-  consultationFee: 350,
+  consultationFee: 400,
   available: true,
   isAdmin: true,
 };
@@ -297,7 +297,7 @@ export default function SlotSelectionStep({
 
       consultationFee:
         Number(doctor.consultationFee) ||
-        350,
+        400,
 
       slot: "",
     }));
@@ -1180,7 +1180,7 @@ export default function SlotSelectionStep({
                   >
                     ₹
                     {appointmentData.consultationFee ||
-                      350}
+                      400}
                   </p>
                 </div>
               </div>

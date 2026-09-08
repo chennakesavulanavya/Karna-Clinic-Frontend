@@ -20,7 +20,7 @@ export default function Footer() {
             <li>Online Consultation </li>
             <li>Follow-up Consultation </li>
             <li>Appointment Booking</li>
-            <li>Consultation Fees Starting From ₹350</li>
+            <li>Consultation Fees Starting From ₹400</li>
           </ul>
         </div>
 
