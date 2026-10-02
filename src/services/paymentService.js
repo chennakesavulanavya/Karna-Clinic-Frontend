@@ -10,6 +10,7 @@ const PAYMENT_API = `${API_BASE_URL}/api/payment`;
  */
 export async function createOrder(
   amount,
+  appointmentId,
   customerName,
   customerEmail,
   customerPhone
@@ -19,6 +20,7 @@ export async function createOrder(
       `${PAYMENT_API}/create-order`,
       {
         amount,
+        appointmentId,
         customerName,
         customerEmail,
         customerPhone,

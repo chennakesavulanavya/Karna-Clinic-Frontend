@@ -56,6 +56,59 @@ export default function PaymentStep({ prevStep }) {
     try {
       setLoading(true);
 
+      // Generate appointment ID before creating Razorpay order
+      const appointmentId = `KC-${Date.now()}`;
+
+      const doctorWhatsapp = "https://wa.me/918555866631";
+
+      const pendingAppointment = {
+        appointmentId,
+
+        fullName: appointmentData?.fullName,
+
+        age: Number(appointmentData?.age),
+
+        phone: appointmentData?.phone,
+
+        email: appointmentData?.email || null,
+
+        issue: appointmentData?.issue || "",
+
+        investigations: appointmentData?.investigations || "",
+
+        appointmentDate: selectedDate || "",
+
+        slot: appointmentData?.slot,
+
+        consent: true,
+
+        paymentStatus: "PENDING_PAYMENT",
+
+        paymentAmount: consultationFee,
+
+        paymentId: null,
+
+        razorpayOrderId: null,
+
+        doctorId: appointmentData?.selectedDoctorId,
+
+        doctorName: appointmentData?.selectedDoctorName,
+
+        specialization: appointmentData?.selectedDoctorSpecialization,
+
+        medicalReports: "",
+
+        status: "PENDING_PAYMENT",
+
+        bookedAt: new Date().toISOString(),
+      };
+
+      console.log("Creating pending appointment:", pendingAppointment);
+
+      const savedPendingAppointment = await saveAppointment(pendingAppointment);
+
+      console.log("Pending appointment created:", savedPendingAppointment);
+
       const timeout = setTimeout(() => {
         if (loading) {
           alert("The server is waking up. Please wait a few seconds...");
@@ -74,9 +127,10 @@ export default function PaymentStep({ prevStep }) {
 
       const order = await createOrder(
         consultationFee,
+        appointmentId,
         appointmentData?.fullName,
         appointmentData?.email,
-        appointmentData?.phone,
+        appointmentData?.phone
       );
 
       const options = {
@@ -111,6 +165,7 @@ export default function PaymentStep({ prevStep }) {
 
         notes: {
           patientName: appointmentData?.fullName,
+          appointmentId,
           consultationType: "Online Consultation",
         },
 
@@ -139,11 +194,8 @@ export default function PaymentStep({ prevStep }) {
               );
             }
 
-            const appointmentId = `KC-${Date.now()}`;
-
-            const doctorWhatsapp = "https://wa.me/918555866631";
-
             const finalAppointment = {
+              id: savedPendingAppointment?.id,
               appointmentId,
 
               fullName: appointmentData?.fullName,
@@ -152,7 +204,7 @@ export default function PaymentStep({ prevStep }) {
 
               phone: appointmentData?.phone,
 
-              email: appointmentData?.email,
+              email: appointmentData?.email || null,
 
               issue: appointmentData?.issue || "",
 
@@ -184,13 +236,15 @@ export default function PaymentStep({ prevStep }) {
 
               status: "BOOKED",
 
-              bookedAt: new Date().toISOString(),
+              bookedAt: 
+              savedPendingAppointment?.bookedAt ||
+              new Date().toISOString(),
             };
 
             console.log("Doctor ID =", appointmentData.selectedDoctorId);
             console.log("Type =", typeof appointmentData.selectedDoctorId);
             console.log(appointmentData);
-            
+
             const savedAppointment = await saveAppointment(finalAppointment);
 
             const successData = {
