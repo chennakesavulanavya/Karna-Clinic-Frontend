@@ -25,15 +25,62 @@ import {
   getAllAppointments,
   updateAppointmentStatus,
 } from "../../services/dashboardService";
+import { retryMeetingProvisioning } from "../../services/meetingService";
+import MeetingStatusAction from "@/components/meeting/MeetingStatusAction";
+import ReportsViewerModal from "@/components/reports/ReportsViewerModal";
 
+/**
+ * Admin appointment management console (`/admin/appointments`).
+ *
+ * Loads every appointment (`GET /api/appointments/all`) and provides:
+ * - Client-side search across patient name, email, phone, doctor name, and numeric ID.
+ * - Live summary counts (`BOOKED`, `COMPLETED`, `CANCELLED`).
+ * - Desktop horizontal table (`hidden xl:block`) and tablet/mobile card list (`xl:hidden`).
+ * - Status transitions via `PUT /api/appointments/{id}/status?status=...`.
+ * - Modals for full appointment details and private medical reports fetched via
+ *   short-lived signed URLs from `GET /api/appointments/{id}/reports`.
+ *
+ * Documented implementation notes (preserved unchanged):
+ * - In `changeStatus`, reading `appointments.find(...)` after `await loadAppointments()`
+ *   reads the previous render's state snapshot rather than the freshly fetched array.
+ * - `openReports` requires `VITE_API_BASE_URL` (no localhost fallback).
+ *
+ * @returns {JSX.Element} Appointment management page inside `AdminLayout`.
+ */
 export default function ManageAppointments() {
   const navigate = useNavigate();
 
   const [appointments, setAppointments] = useState([]);
   const [search, setSearch] = useState("");
 
-  const [selectedReports, setSelectedReports] = useState([]);
+  const [selectedReportAppointmentId, setSelectedReportAppointmentId] = useState(null);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
+  const [retryingMeetingId, setRetryingMeetingId] = useState(null);
+
+  /**
+   * Calls the idempotent backend retry endpoint for a `PENDING`/`FAILED` Google Meet event.
+   * Refreshes the table and open modal snapshot so admins see the new status immediately.
+   */
+  async function handleRetryMeeting(appointmentId) {
+    setRetryingMeetingId(appointmentId);
+    try {
+      await retryMeetingProvisioning(appointmentId);
+      const data = await getAllAppointments();
+      const freshList = Array.isArray(data) ? data : [];
+      setAppointments(freshList);
+      if (selectedAppointment?.id === appointmentId) {
+        const refreshed = freshList.find((item) => item.id === appointmentId);
+        if (refreshed) {
+          setSelectedAppointment(refreshed);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to retry Google Meet link:", error?.response?.status || "request_error");
+      alert(error?.message || "Failed to retry Google Meet creation.");
+    } finally {
+      setRetryingMeetingId(null);
+    }
+  }
 
   /*
   |--------------------------------------------------------------------------
@@ -41,16 +88,18 @@ export default function ManageAppointments() {
   |--------------------------------------------------------------------------
   */
 
+  // Fetches the full appointment list once on mount and normalizes non-array payloads to [].
   async function loadAppointments() {
     try {
       const data = await getAllAppointments();
 
       setAppointments(Array.isArray(data) ? data : []);
     } catch (error) {
-      console.error("Failed to load appointments:", error);
+      console.error("Failed to load appointments:", error?.response?.status || "request_error");
     }
   }
 
+  // Initial load on mount; async wrapper keeps the effect callback synchronous.
   useEffect(() => {
     const fetchAppointments = async () => {
       await loadAppointments();
@@ -65,6 +114,12 @@ export default function ManageAppointments() {
   |--------------------------------------------------------------------------
   */
 
+  /**
+   * Transitions an appointment's status via `PUT /api/appointments/{id}/status`,
+   * then refreshes the full table from the backend so summary cards stay accurate.
+   * Note: `appointments.find(...)` below reads the pre-refresh closure snapshot,
+   * then overrides `status` locally so an open details modal reflects the change immediately.
+   */
   async function changeStatus(id, status) {
     try {
       await updateAppointmentStatus(id, status);
@@ -82,7 +137,7 @@ export default function ManageAppointments() {
         }
       }
     } catch (error) {
-      console.error("Failed to update appointment status:", error);
+      console.error("Failed to update appointment status:", error?.response?.status || "request_error");
     }
   }
 
@@ -92,6 +147,8 @@ export default function ManageAppointments() {
   |--------------------------------------------------------------------------
   */
 
+  // Client-side case-insensitive search across patient contact details, doctor name, and numeric ID.
+  // Done in memory because `/api/appointments/all` returns the entire dataset without server filtering.
   const searchValue = search.trim().toLowerCase();
 
   const filteredAppointments = appointments.filter((item) => {
@@ -112,6 +169,7 @@ export default function ManageAppointments() {
   |--------------------------------------------------------------------------
   */
 
+  // Derived KPI counts computed directly from fetched `appointments` (avoids separate stats API call).
   const totalAppointments = appointments.length;
 
   const bookedAppointments = appointments.filter(
@@ -132,19 +190,13 @@ export default function ManageAppointments() {
   |--------------------------------------------------------------------------
   */
 
-  const openReports = (reports) => {
-    if (!reports) return;
-
-    const urls = reports
-      .split(",")
-      .map((file) => file.trim())
-      .filter(Boolean)
-      .map(
-        (file) =>
-          `${import.meta.env.VITE_API_BASE_URL}/uploads/medical-reports/${file}`,
-      );
-
-    setSelectedReports(urls);
+  /**
+   * Opens the authorized private report viewer modal which fetches fresh 300-second
+   * signed URLs from `GET /api/appointments/{id}/reports` (never direct `/uploads/**`).
+   */
+  const openReports = (appointmentDbId) => {
+    if (!appointmentDbId) return;
+    setSelectedReportAppointmentId(appointmentDbId);
   };
 
   /*
@@ -153,13 +205,14 @@ export default function ManageAppointments() {
   |--------------------------------------------------------------------------
   */
 
+  /** Uses the async Clipboard API to copy a Razorpay payment ID for admin reconciliation. */
   const copyTransactionId = async (paymentId) => {
     if (!paymentId) return;
 
     try {
       await navigator.clipboard.writeText(paymentId);
     } catch (error) {
-      console.error("Failed to copy transaction ID:", error);
+      console.error("Failed to copy transaction ID:", error?.name || "clipboard_error");
     }
   };
 
@@ -370,7 +423,7 @@ export default function ManageAppointments() {
                         onCancel={() =>
                           changeStatus(item.id, "CANCELLED")
                         }
-                        onReports={() => openReports(item.medicalReports)}
+                        onReports={() => openReports(item.id)}
                         onCopy={() =>
                           copyTransactionId(item.paymentId)
                         }
@@ -423,7 +476,7 @@ export default function ManageAppointments() {
                   onCancel={() =>
                     changeStatus(item.id, "CANCELLED")
                   }
-                  onReports={() => openReports(item.medicalReports)}
+                  onReports={() => openReports(item.id)}
                   onCopy={() => copyTransactionId(item.paymentId)}
                 />
               ))
@@ -435,10 +488,11 @@ export default function ManageAppointments() {
             MEDICAL REPORTS MODAL
         ================================================================ */}
 
-        {selectedReports.length > 0 && (
-          <ReportsModal
-            reports={selectedReports}
-            onClose={() => setSelectedReports([])}
+        {selectedReportAppointmentId && (
+          <ReportsViewerModal
+            appointmentDbId={selectedReportAppointmentId}
+            authScope="admin"
+            onClose={() => setSelectedReportAppointmentId(null)}
           />
         )}
 
@@ -449,6 +503,8 @@ export default function ManageAppointments() {
         {selectedAppointment && (
           <AppointmentDetailsModal
             appointment={selectedAppointment}
+            retrying={retryingMeetingId === selectedAppointment.id}
+            onRetryMeeting={() => handleRetryMeeting(selectedAppointment.id)}
             onClose={() => setSelectedAppointment(null)}
             onCopy={() =>
               copyTransactionId(selectedAppointment.paymentId)
@@ -629,36 +685,35 @@ function AppointmentTableRow({
       </td>
 
       <td className="px-4 py-4">
-        {item.medicalReports ? (
-          <button
-            onClick={onReports}
-            className="
-              inline-flex
-              items-center
-              gap-2
-              whitespace-nowrap
-              rounded-lg
-              bg-purple-500/10
-              px-3
-              py-2
-              text-xs
-              font-semibold
-              text-purple-400
-              transition
-              hover:bg-purple-500/20
-            "
-          >
-            <FileText size={14} />
-            {item.medicalReports.split(",").length} Report
-            {item.medicalReports.split(",").length !== 1 ? "s" : ""}
-          </button>
-        ) : (
-          <span className="text-xs text-slate-500">No Reports</span>
-        )}
+        <button
+          type="button"
+          onClick={onReports}
+          className="
+            inline-flex
+            items-center
+            gap-2
+            whitespace-nowrap
+            rounded-lg
+            bg-purple-500/10
+            px-3
+            py-2
+            text-xs
+            font-semibold
+            text-purple-400
+            transition
+            hover:bg-purple-500/20
+          "
+        >
+          <FileText size={14} />
+          Reports
+        </button>
       </td>
 
       <td className="px-4 py-4">
-        <StatusBadge status={item.status} />
+        <div className="flex flex-col gap-2">
+          <StatusBadge status={item.status} />
+          <MeetingStatusAction appointment={item} compact />
+        </div>
       </td>
 
       <td className="px-4 py-4">
@@ -715,6 +770,9 @@ function AppointmentCard({
           </div>
 
           <StatusBadge status={item.status} />
+        </div>
+        <div className="mt-3">
+          <MeetingStatusAction appointment={item} compact />
         </div>
       </div>
 
@@ -792,36 +850,33 @@ function AppointmentCard({
 
       {/* Reports */}
 
-      {item.medicalReports && (
-        <div className="px-5 pb-4">
-          <button
-            onClick={onReports}
-            className="
-              flex
-              w-full
-              items-center
-              justify-center
-              gap-2
-              rounded-xl
-              border
-              border-purple-500/30
-              bg-purple-500/10
-              px-4
-              py-3
-              text-sm
-              font-semibold
-              text-purple-400
-              transition
-              hover:bg-purple-500/20
-            "
-          >
-            <FileText size={17} />
-
-            View Medical Reports (
-            {item.medicalReports.split(",").length})
-          </button>
-        </div>
-      )}
+      <div className="px-5 pb-4">
+        <button
+          type="button"
+          onClick={onReports}
+          className="
+            flex
+            w-full
+            items-center
+            justify-center
+            gap-2
+            rounded-xl
+            border
+            border-purple-500/30
+            bg-purple-500/10
+            px-4
+            py-3
+            text-sm
+            font-semibold
+            text-purple-400
+            transition
+            hover:bg-purple-500/20
+          "
+        >
+          <FileText size={17} />
+          View Medical Reports
+        </button>
+      </div>
 
       {/* Actions */}
 
@@ -1069,6 +1124,8 @@ function EmptyTable() {
 
 function AppointmentDetailsModal({
   appointment,
+  retrying,
+  onRetryMeeting,
   onClose,
   onCopy,
 }) {
@@ -1214,6 +1271,17 @@ function AppointmentDetailsModal({
             />
           </div>
 
+          {/* Google Meet Status & Admin Retry */}
+
+          <div className="mt-4">
+            <MeetingStatusAction
+              appointment={appointment}
+              allowRetry
+              retrying={retrying}
+              onRetry={onRetryMeeting}
+            />
+          </div>
+
           {/* Transaction */}
 
           <div className="mt-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4">
@@ -1302,187 +1370,6 @@ function DetailItem({ icon, label, value }) {
       <p className="break-words text-sm font-semibold text-slate-900 dark:text-white">
         {value || "-"}
       </p>
-    </div>
-  );
-}
-
-/* ==========================================================================
-   REPORTS MODAL
-========================================================================== */
-
-function ReportsModal({ reports, onClose }) {
-  return (
-    <div
-      className="
-        fixed
-        inset-0
-        z-[60]
-        flex
-        items-center
-        justify-center
-        bg-black/85
-        p-4
-        backdrop-blur-sm
-      "
-      onClick={onClose}
-    >
-      <div
-        className="
-          flex
-          max-h-[92vh]
-          w-full
-          max-w-5xl
-          flex-col
-          overflow-hidden
-          rounded-2xl
-          border
-          border-slate-200 dark:border-slate-800
-          bg-white dark:bg-slate-900
-          shadow-2xl
-        "
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-
-        <div
-          className="
-            flex
-            items-center
-            justify-between
-            border-b
-            border-slate-200 dark:border-slate-800
-            p-5
-          "
-        >
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-purple-500/10 p-3 text-purple-400">
-              <FileText size={20} />
-            </div>
-
-            <div>
-              <h2 className="text-lg font-bold sm:text-xl">
-                Patient Medical Reports
-              </h2>
-
-              <p className="text-xs text-slate-500">
-                {reports.length} report
-                {reports.length !== 1 ? "s" : ""}
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="
-              rounded-xl
-              border
-              border-slate-300 dark:border-slate-700
-              p-2
-              text-slate-500 dark:text-slate-600 dark:text-slate-400
-              hover:bg-slate-100 dark:hover:bg-slate-800
-              hover:text-slate-900 dark:hover:text-white
-            "
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        {/* Reports */}
-
-        <div className="overflow-y-auto p-5 sm:p-6">
-          <div className="space-y-6">
-            {reports.map((reportUrl, index) => (
-              <div
-                key={index}
-                className="
-                  overflow-hidden
-                  rounded-2xl
-                  border
-                  border-slate-200 dark:border-slate-800
-                  bg-slate-50 dark:bg-slate-950
-                "
-              >
-                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 p-4">
-                  <div className="flex items-center gap-2">
-                    <FileText size={17} className="text-purple-400" />
-
-                    <h3 className="text-sm font-semibold">
-                      Medical Report {index + 1}
-                    </h3>
-                  </div>
-
-                  <a
-                    href={reportUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="
-                      text-xs
-                      font-semibold
-                      text-blue-400
-                      hover:text-blue-300
-                    "
-                  >
-                    Open in New Tab
-                  </a>
-                </div>
-
-                <div className="p-4">
-                  {reportUrl.toLowerCase().includes(".pdf") ? (
-                    <iframe
-                      src={reportUrl}
-                      title={`Medical Report ${index + 1}`}
-                      className="
-                        h-[500px]
-                        w-full
-                        rounded-xl
-                        border
-                        border-slate-200 dark:border-slate-800
-                        bg-white
-                        sm:h-[650px]
-                      "
-                    />
-                  ) : (
-                    <div className="flex max-h-[650px] justify-center overflow-auto rounded-xl bg-white dark:bg-slate-900 p-2">
-                      <img
-                        src={reportUrl}
-                        alt={`Medical Report ${index + 1}`}
-                        className="
-                          max-h-[620px]
-                          w-auto
-                          max-w-full
-                          rounded-lg
-                          object-contain
-                        "
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Footer */}
-
-        <div className="border-t border-slate-200 dark:border-slate-800 p-5 text-right">
-          <button
-            onClick={onClose}
-            className="
-              rounded-xl
-              bg-red-600
-              px-6
-              py-3
-              text-sm
-              font-semibold
-              text-slate-900 dark:text-white
-              transition
-              hover:bg-red-500
-            "
-          >
-            Close
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

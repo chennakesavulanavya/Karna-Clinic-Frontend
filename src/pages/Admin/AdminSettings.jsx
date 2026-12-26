@@ -13,7 +13,23 @@ import {
 } from "lucide-react";
 
 import AdminLayout from "@/layouts/AdminLayout";
+import GoogleCalendarCard from "@/components/admin/GoogleCalendarCard";
+import { getAdminAuthHeaders, handleUnauthorizedStatus } from "@/utils/authHeaders";
 
+/**
+ * Admin account credentials management page (`/admin/settings`).
+ *
+ * Loads the current admin username via `GET /api/admin/settings` and saves a new
+ * username/password via `PUT /api/admin/settings` after client-side non-empty and
+ * password-confirmation checks. Passwords are BCrypt-hashed server-side.
+ *
+ * Security & config notes (current behavior):
+ * - Account settings endpoints and Google Calendar OAuth management endpoints send
+ *   admin Bearer headers via `getAdminAuthHeaders()` and clear expired sessions on `401`/`403`.
+ * - Requires `VITE_API_BASE_URL` (no `http://localhost:8080` fallback).
+ *
+ * @returns {JSX.Element} Admin settings form inside `AdminLayout`.
+ */
 export default function AdminSettings() {
   const navigate = useNavigate();
 
@@ -34,14 +50,28 @@ export default function AdminSettings() {
   async function loadSettings() {
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/admin/settings`
+        `${import.meta.env.VITE_API_BASE_URL}/api/admin/settings`,
+        {
+          headers: getAdminAuthHeaders(),
+        },
       );
+
+      if (response.status === 401 || response.status === 403) {
+        handleUnauthorizedStatus(response.status, "admin");
+        alert("Your admin session has expired. Please sign in again.");
+        navigate("/admin/login");
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error("Failed to load settings");
+      }
 
       const data = await response.json();
 
       setCurrentUsername(data.username);
     } catch (error) {
-      console.error(error);
+      console.error("Admin settings request failed:", error?.name || "request_error");
     }
   }
 
@@ -72,6 +102,7 @@ export default function AdminSettings() {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
+            ...getAdminAuthHeaders(),
           },
           body: JSON.stringify({
             username,
@@ -79,6 +110,13 @@ export default function AdminSettings() {
           }),
         }
       );
+
+      if (response.status === 401 || response.status === 403) {
+        handleUnauthorizedStatus(response.status, "admin");
+        alert("Your admin session has expired. Please sign in again.");
+        navigate("/admin/login");
+        return;
+      }
 
       if (!response.ok) {
         throw new Error("Failed");
@@ -91,7 +129,7 @@ export default function AdminSettings() {
 
       loadSettings();
     } catch (error) {
-      console.error(error);
+      console.error("Admin settings request failed:", error?.name || "request_error");
 
       alert("Failed to update settings");
     } finally {
@@ -661,6 +699,12 @@ export default function AdminSettings() {
               </form>
             </div>
           </div>
+
+          {/* ================================================================
+              GOOGLE CALENDAR & MEET INTEGRATION (Phase 3.5.42)
+          ================================================================ */}
+
+          <GoogleCalendarCard />
 
           {/* ================================================================
               FOOTER NOTE

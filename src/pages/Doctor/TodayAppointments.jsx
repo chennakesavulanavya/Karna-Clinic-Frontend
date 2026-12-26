@@ -23,7 +23,21 @@ import {
 } from "@/services/doctorDashboardService";
 
 import { getCurrentDoctor } from "@/services/doctorAuthService";
+import MeetingStatusAction from "@/components/meeting/MeetingStatusAction";
 
+/**
+ * Doctor's daily consultation queue (`/doctor/today`).
+ *
+ * Uses `useCallback` to stabilize `fetchAppointments` across initial mount and
+ * manual refresh triggers, and `useMemo` to derive status counts (`BOOKED`,
+ * `COMPLETED`, `CANCELLED`). Each card links to `/doctor/patient/{id}` and
+ * `/doctor/consultation/{id}` (disabled when completed or cancelled).
+ *
+ * Note: Payment badge highlights green only for `"PAID"`, whereas `PaymentStep`
+ * and `RazorpayService` persist `"SUCCESS"`.
+ *
+ * @returns {JSX.Element} Today's appointments view inside `DoctorLayout`.
+ */
 export default function TodayAppointments() {
   const navigate = useNavigate();
 
@@ -33,6 +47,11 @@ export default function TodayAppointments() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  /**
+   * Memoized loader bound to `doctor?.doctorId` so both initial `useEffect` and
+   * manual refresh reuse the same handler. Tracks initial `loading` separately
+   * from `refreshing` so manual refresh spins the button icon instead of blanking cards.
+   */
   const fetchAppointments = useCallback(
     async (showRefresh = false) => {
       if (!doctor?.doctorId) {
@@ -52,7 +71,7 @@ export default function TodayAppointments() {
 
         setAppointments(Array.isArray(data) ? data : []);
       } catch (error) {
-        console.error("Failed to fetch today's appointments:", error);
+        console.error("Failed to fetch today's appointments:", error?.response?.status || "request_error");
         setAppointments([]);
       } finally {
         setLoading(false);
@@ -62,6 +81,7 @@ export default function TodayAppointments() {
     [doctor?.doctorId]
   );
 
+  // Re-fetches whenever the active doctor changes (via stable `fetchAppointments` reference).
   useEffect(() => {
     const fetchAppoints = async () => {
       await fetchAppointments();
@@ -69,6 +89,7 @@ export default function TodayAppointments() {
     fetchAppoints();
   }, [fetchAppointments]);
 
+  // Derives status card counts once per appointment array update rather than on every render.
   const stats = useMemo(() => {
     const total = appointments.length;
 
@@ -95,6 +116,7 @@ export default function TodayAppointments() {
     };
   }, [appointments]);
 
+  // Formats today's header badge using Indian English locale conventions (`en-IN`).
   const formatDate = () => {
     return new Intl.DateTimeFormat("en-IN", {
       weekday: "long",
@@ -329,6 +351,10 @@ function AppointmentCard({
                 label="Date"
                 value={appointment.appointmentDate || "Today"}
               />
+            </div>
+
+            <div className="mt-4">
+              <MeetingStatusAction appointment={appointment} compact />
             </div>
           </div>
 

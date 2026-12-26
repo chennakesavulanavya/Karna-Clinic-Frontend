@@ -18,11 +18,27 @@ import {
 } from "lucide-react";
 
 import DoctorLayout from "@/layouts/DoctorLayout";
+import MeetingStatusAction from "@/components/meeting/MeetingStatusAction";
 
 import { getCurrentDoctor } from "@/services/doctorAuthService";
 
 import { getPatientDetails } from "@/services/doctorDashboardService";
+import { getAdminAuthHeaders, handleUnauthorizedStatus } from "@/utils/authHeaders";
 
+/**
+ * Active consultation summary page (`/doctor/consultation/:appointmentId`).
+ *
+ * Displays patient metadata, appointment status, and symptoms before proceeding
+ * to prescription authoring (`/doctor/prescription/{appointment.id}`).
+ *
+ * Implementation notes:
+ * - Contains an `isAdmin` pathname branch (`location.pathname.startsWith("/admin")`)
+ *   and always renders inside `DoctorLayout`, though `AppRoutes.jsx` currently mounts
+ *   this component only under `/doctor/consultation/:appointmentId`.
+ * - Reads `appointment.symptoms` and `appointment.gender` (backend exposes `issue`, no `gender`).
+ *
+ * @returns {JSX.Element} Consultation workspace inside `DoctorLayout`.
+ */
 export default function Consultation() {
   const navigate = useNavigate();
 
@@ -49,7 +65,15 @@ export default function Consultation() {
         if (isAdmin) {
           const response = await fetch(
             `${import.meta.env.VITE_API_BASE_URL || "http://localhost:8080"}/api/admin/consultations/patient/${appointmentId}`,
+            {
+              headers: getAdminAuthHeaders(),
+            },
           );
+
+          if (response.status === 401 || response.status === 403) {
+            handleUnauthorizedStatus(response.status, "admin");
+            throw new Error("Admin authentication required");
+          }
 
           if (!response.ok) {
             throw new Error("Failed to load patient details");
@@ -69,7 +93,7 @@ export default function Consultation() {
 
         setAppointment(data);
       } catch (error) {
-        console.error(error);
+        console.error("Failed to load consultation:", error?.response?.status || "request_error");
         setError("Unable to load consultation details.");
       } finally {
         setLoading(false);
@@ -305,6 +329,11 @@ export default function Consultation() {
           </div>
 
           <StatusBadge status={appointment.status} />
+        </div>
+
+        {/* Google Meet status & Join button (hidden whenever link is missing/pending/failed). */}
+        <div className="mb-6">
+          <MeetingStatusAction appointment={appointment} />
         </div>
 
         {/* Patient Information */}

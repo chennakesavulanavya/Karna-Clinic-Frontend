@@ -1,8 +1,33 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import MeetingStatusAction from "@/components/meeting/MeetingStatusAction";
+import ReportsViewerModal from "@/components/reports/ReportsViewerModal";
+import { useAppointment } from "@/hooks/useAppointment";
 
+/**
+ * Appointment booking confirmation & printable receipt page (`/success/appointment`).
+ *
+ * Reads the finalized appointment snapshot written by `PaymentStep.jsx` from
+ * `localStorage["appointment"]`, formats dates in `en-IN` locale, provides a
+ * WhatsApp support link, copies the Razorpay transaction ID, and exports the
+ * `#appointment-pdf` container to PDF via `window.print()` (isolated by print CSS
+ * in `src/index.css`).
+ *
+ * Documented implementation notes (preserved unchanged):
+ * - Lines below `formatPaymentDate()` contain a standalone JSX `<div>` block
+ *   ("Payment Verified Successfully") that is neither returned nor assigned, so
+ *   it does not render in the UI.
+ * - Falls back to `₹350` if `paymentAmount` is missing, and reads a hardcoded
+ *   clinic WhatsApp support link.
+ *
+ * @returns {JSX.Element} Printable confirmation receipt.
+ */
 export default function AppointmentSuccess() {
   const appointment = JSON.parse(localStorage.getItem("appointment") || "{}");
+  const { pendingReportFiles, setPendingReportFiles, clearPendingReportFiles } =
+    useAppointment();
+  const [showReports, setShowReports] = useState(false);
 
   function formatAppointmentDate() {
     const rawDate = appointment?.appointmentDate;
@@ -160,7 +185,12 @@ export default function AppointmentSuccess() {
 
         <DetailRow label="Appointment Time" value={appointment?.slot} />
 
-        <DetailRow label="Consultation" value="Online Video Consultation" />
+        <DetailRow label="Consultation" value="Online Video Consultation (Google Meet)" />
+
+        {/* Shows Join Google Meet ONLY when backend returned meetingStatus=READY and a valid Meet URL. */}
+        <div className="my-6">
+          <MeetingStatusAction appointment={appointment} />
+        </div>
 
         <DetailRow
           label="Appointment Status"
@@ -347,6 +377,30 @@ print:text-black
           no-print
           "
         >
+          {appointment?.reportUploadWarning && (
+            <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+              {appointment.reportUploadWarning}
+              {pendingReportFiles.length > 0 && (
+                <p className="mt-1 text-xs font-medium">
+                  Note: {pendingReportFiles.length} file(s) held in memory for this tab only — refreshing the page before uploading will require re-selecting them.
+                </p>
+              )}
+            </div>
+          )}
+
+          {appointment?.id &&
+            appointment?.appointmentId &&
+            String(appointment?.status || "").toUpperCase() !== "CANCELLED" && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowReports(true)}
+                className="w-full font-semibold"
+              >
+                Verify Email & Manage Medical Reports
+              </Button>
+            )}
+
           <Link to="/">
             <Button
               variant="outline"
@@ -382,6 +436,22 @@ print:text-black
           </Button>
         </div>
       </div>
+
+      {showReports && appointment?.id && appointment?.appointmentId && (
+        <ReportsViewerModal
+          appointmentDbId={appointment.id}
+          appointmentRef={appointment.appointmentId}
+          authScope="patient"
+          allowPatientUpload
+          pendingFiles={pendingReportFiles}
+          onPendingFilesUpdate={(remaining) =>
+            remaining.length > 0
+              ? setPendingReportFiles(remaining)
+              : clearPendingReportFiles()
+          }
+          onClose={() => setShowReports(false)}
+        />
+      )}
     </div>
   );
 }

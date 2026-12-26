@@ -13,12 +13,23 @@ import {
 import DoctorLayout from "@/layouts/DoctorLayout";
 
 import { getCurrentDoctor } from "@/services/doctorAuthService";
+import MeetingStatusAction from "@/components/meeting/MeetingStatusAction";
 
 import {
   getDoctorDashboard,
   getTodayAppointments,
 } from "@/services/doctorDashboardService";
 
+/**
+ * Doctor Portal overview dashboard (`/doctor/dashboard`).
+ *
+ * Fetches KPI statistics (`getDoctorDashboard`) and today's schedule
+ * (`getTodayAppointments`) sequentially inside `useEffect` keyed by `doctor?.doctorId`.
+ * Displays four stat cards (using `doctor.consultationFee` from `localStorage`)
+ * and today's appointment status list with a link to `/doctor/today`.
+ *
+ * @returns {JSX.Element} Doctor dashboard inside `DoctorLayout`.
+ */
 export default function DoctorDashboard() {
   const navigate = useNavigate();
 
@@ -52,7 +63,7 @@ export default function DoctorDashboard() {
 
         setTodayAppointments(appointments);
       } catch (error) {
-        console.error(error);
+        console.error("Failed to load doctor dashboard:", error?.response?.status || "request_error");
       }
     };
 
@@ -303,6 +314,10 @@ export default function DoctorDashboard() {
                           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                             {appointment.slot}
                           </p>
+
+                          <div className="mt-2">
+                            <MeetingStatusAction appointment={appointment} compact />
+                          </div>
 
                         </div>
 

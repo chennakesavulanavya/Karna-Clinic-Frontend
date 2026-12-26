@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 
 import DoctorLayout from "@/layouts/DoctorLayout";
+import MeetingStatusAction from "@/components/meeting/MeetingStatusAction";
+import ReportsViewerModal from "@/components/reports/ReportsViewerModal";
 
 import {
   getPatientDetails,
@@ -28,6 +30,20 @@ import {
 
 import { getCurrentDoctor } from "@/services/doctorAuthService";
 
+/**
+ * Doctor pre-consultation patient review page (`/doctor/patient/:appointmentId`).
+ *
+ * Loads an appointment scoped to `doctor.doctorId` (`GET /api/doctor/patient/{doctorId}/{appointmentId}`).
+ * Clicking "Start Consultation" calls `PUT /api/doctor/consultation/start/{doctorId}/{appointmentId}`
+ * (sets status to `IN_PROGRESS`) and navigates to `/doctor/consultation/{id}`.
+ *
+ * Documented mismatches preserved unchanged:
+ * - Displays `appointment.symptoms` and `appointment.gender`, though `Appointment`
+ *   stores `issue` and omits `gender`.
+ * - Payment green styling checks `"paid"` instead of `"SUCCESS"`.
+ *
+ * @returns {JSX.Element} Patient review screen inside `DoctorLayout`.
+ */
 export default function PatientDetails() {
   const navigate = useNavigate();
 
@@ -40,6 +56,7 @@ export default function PatientDetails() {
   const [loading, setLoading] = useState(true);
 
   const [starting, setStarting] = useState(false);
+  const [showReports, setShowReports] = useState(false);
 
   const handleStartConsultation = async () => {
     if (!doctor?.doctorId || !appointment?.id) {
@@ -57,7 +74,7 @@ export default function PatientDetails() {
 
       navigate(`/doctor/consultation/${appointment.id}`);
     } catch (error) {
-      console.error(error);
+      console.error("Failed to start consultation:", error?.response?.status || "request_error");
       alert("Unable to start consultation.");
     } finally {
       setStarting(false);
@@ -79,7 +96,7 @@ export default function PatientDetails() {
 
         setAppointment(data);
       } catch (error) {
-        console.error(error);
+        console.error("Failed to load patient details:", error?.response?.status || "request_error");
         setAppointment(null);
       } finally {
         setLoading(false);
@@ -313,6 +330,10 @@ export default function PatientDetails() {
             <StatusBadge status={appointment.status} />
           </div>
 
+          <div className="p-5 pb-0">
+            <MeetingStatusAction appointment={appointment} />
+          </div>
+
           <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
             <OverviewItem
               icon={<CalendarDays size={18} />}
@@ -465,8 +486,27 @@ export default function PatientDetails() {
                 {appointment.symptoms || "Not provided"}
               </p>
             </div>
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowReports(true)}
+                className="inline-flex items-center gap-2 rounded-xl border border-purple-500/30 bg-purple-500/10 px-4 py-2.5 text-sm font-semibold text-purple-600 transition hover:bg-purple-500/20 dark:text-purple-300"
+              >
+                <FileText size={16} />
+                View Medical Reports
+              </button>
+            </div>
           </div>
         </section>
+
+        {showReports && (
+          <ReportsViewerModal
+            appointmentDbId={appointment.id}
+            authScope="doctor"
+            onClose={() => setShowReports(false)}
+          />
+        )}
 
         {/* Action Panel */}
 
