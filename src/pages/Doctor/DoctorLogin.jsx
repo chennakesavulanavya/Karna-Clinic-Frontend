@@ -15,6 +15,21 @@ import {
   saveDoctorSession,
 } from "@/services/doctorAuthService";
 
+/**
+ * Doctor Portal sign-in page (`/doctor/login`).
+ *
+ * Authenticates via `doctorLogin()` (`POST /api/doctor/login`), stores the
+ * returned `DoctorLoginResponseDTO` in `localStorage["doctor"]` through
+ * `saveDoctorSession()`, and redirects to `/doctor/dashboard`.
+ *
+ * Notes on current behavior:
+ * - Includes password visibility toggle (`showPassword`).
+ * - The "Remember me" checkbox updates local `form.remember` state only and does
+ *   not alter session storage or expiration.
+ * - "Forgot password?" alerts users to contact the clinic administrator (no reset flow).
+ *
+ * @returns {JSX.Element} Doctor login screen.
+ */
 export default function DoctorLogin() {
   const navigate = useNavigate();
 
@@ -58,11 +73,19 @@ export default function DoctorLogin() {
         form.password,
       );
 
+      if (
+        !doctor?.token ||
+        (doctor.role !== "DOCTOR" && doctor.role !== "ADMIN")
+      ) {
+        alert("Invalid login response. Please try again.");
+        return;
+      }
+
       saveDoctorSession(doctor);
 
       navigate("/doctor/dashboard");
     } catch (error) {
-      console.error(error);
+      console.error("Doctor login failed:", error?.response?.status || "request_error");
 
       alert(
         error?.response?.data ||

@@ -20,6 +20,20 @@ import {
   getAdminPatientDetails,
 } from "@/services/adminConsultationService";
 
+/**
+ * Admin patient consultation detail page (`/admin/consultation/:appointmentId`).
+ *
+ * Loads appointment details from `GET /api/admin/consultations/patient/{appointmentId}`
+ * and navigates to `/admin/prescription/{appointment.id}` when clicking "Write Prescription".
+ *
+ * Documented mismatches preserved unchanged:
+ * - Reads `appointment.symptoms` and `appointment.gender`, whereas the backend
+ *   `Appointment` entity exposes `issue` and has no `gender` field.
+ * - Navigating to `/admin/prescription/{id}` currently hits `Doctor/Prescription.jsx`
+ *   (history list) instead of `Doctor/WritePrescription.jsx` due to `AppRoutes.jsx`.
+ *
+ * @returns {JSX.Element} Admin consultation review page inside `AdminLayout`.
+ */
 export default function AdminConsultation() {
   const { appointmentId } = useParams();
 
@@ -43,7 +57,7 @@ export default function AdminConsultation() {
 
       setAppointment(data);
     } catch (error) {
-      console.error("Failed to load patient details:", error);
+      console.error("Failed to load patient details:", error?.response?.status || "request_error");
     } finally {
       setLoading(false);
     }

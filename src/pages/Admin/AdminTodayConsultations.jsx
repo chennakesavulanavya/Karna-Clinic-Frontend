@@ -14,6 +14,15 @@ import AdminLayout from "@/layouts/AdminLayout";
 
 import { getAdminTodayConsultations } from "@/services/adminConsultationService";
 
+/**
+ * Admin queue for today's scheduled consultations (`/admin/consultations`).
+ *
+ * Fetches `GET /api/admin/consultations/today` (backend native query for
+ * `appointment_date = CURRENT_DATE AND status = 'BOOKED'`), provides manual refresh,
+ * loading/empty states, and navigates each card to `/admin/consultation/{id}`.
+ *
+ * @returns {JSX.Element} Today's consultation queue inside `AdminLayout`.
+ */
 export default function AdminTodayConsultations() {
   const navigate = useNavigate();
 
@@ -34,7 +43,7 @@ export default function AdminTodayConsultations() {
 
       setAppointments(Array.isArray(data) ? data : []);
     } catch (error) {
-      console.error("Failed to load today's consultations:", error);
+      console.error("Failed to load today's consultations:", error?.response?.status || "request_error");
 
       setAppointments([]);
     } finally {

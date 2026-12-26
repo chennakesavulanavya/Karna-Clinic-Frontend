@@ -24,6 +24,22 @@ import {
   CreditCard,
 } from "lucide-react";
 
+/**
+ * Public landing page for Karna Clinic (`/`).
+ *
+ * Sections rendered inside `MainLayout`:
+ * - SEO `<Helmet>` metadata for search engines and Open Graph previews.
+ * - Inline `<style>` block defining hero reveal, fade-up, hover transitions, and
+ *   `prefers-reduced-motion` overrides.
+ * - Hero banner with primary CTA linking to `/appointment`.
+ * - Clinic introduction & 3-column value propositions.
+ * - Founder profile card (hardcoded `founderDoctor`) + dynamically loaded
+ *   additional doctors from `GET /api/doctors/public` (filtering out the founder
+ *   by normalized name and ID to prevent duplicate display).
+ * - 6-step appointment process overview mirroring `AppointmentWizard`.
+ *
+ * @returns {JSX.Element} Complete public homepage.
+ */
 function Home() {
   /* ---------------------------------------------------------------------- */
   /* STATE                                                                  */
@@ -44,6 +60,10 @@ function Home() {
   /* DOCTOR IMAGE HANDLER                                                   */
   /* ---------------------------------------------------------------------- */
 
+  /**
+   * Resolves a doctor photo URL to support both absolute Supabase Storage URLs
+   * and legacy backend-relative `/uploads/...` paths, with a placeholder fallback.
+   */
   const getDoctorImage = (imageUrl) => {
     if (!imageUrl) {
       return "https://placehold.co/600x700?text=Doctor";
@@ -60,6 +80,10 @@ function Home() {
   /* FOUNDER DOCTOR                                                         */
   /* ---------------------------------------------------------------------- */
 
+  /**
+   * Static profile for the clinic founder, always rendered prominently on the
+   * landing page regardless of whether the backend database includes a matching row.
+   */
   const founderDoctor = {
     id: "karna-founder",
 
@@ -91,6 +115,8 @@ function Home() {
   /* LOAD PUBLIC DOCTORS                                                    */
   /* ---------------------------------------------------------------------- */
 
+  // Loads public doctors once on mount; accepts either a raw array or `{ data: [...] }`
+  // wrapper defensively and uses a `mounted` flag to avoid state updates after unmount.
   useEffect(() => {
     let mounted = true;
 
@@ -118,7 +144,7 @@ function Home() {
       } catch (error) {
         console.error(
           "Failed to load public doctors:",
-          error
+          error?.response?.status || "request_error"
         );
 
         if (mounted) {
@@ -142,6 +168,8 @@ function Home() {
   /* ADDITIONAL DOCTORS                                                     */
   /* ---------------------------------------------------------------------- */
 
+  // Excludes the founder from the secondary "additional doctors" list by normalized
+  // name and ID so the founder is never displayed twice if also stored in the DB.
   const additionalDoctors = doctors.filter(
     (doctor) => {
       const doctorName =

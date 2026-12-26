@@ -23,6 +23,21 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+/**
+ * Printable A4 digital prescription viewer for Doctor (`/doctor/view-prescription/:appointmentId`)
+ * and Admin (`/admin/view-prescription/:appointmentId`) portals.
+ *
+ * Detects layout context from `location.pathname` (`isAdmin`, `isPublic`), loads
+ * the latest prescription via `prescriptionService`, and embeds `@media print` CSS
+ * that hides portal chrome (`body * { visibility: hidden }`) while sizing
+ * `#prescription-pdf` to an exact A4 portrait sheet (`196mm x 283mm` inside `7mm` padding).
+ *
+ * Routing note: The `isPublic` branch (`location.pathname.startsWith("/prescription")`)
+ * is currently unreachable under `AppRoutes.jsx`, because `/prescription/view/:appointmentId`
+ * mounts `PublicPrescriptionView.jsx` instead of this component.
+ *
+ * @returns {JSX.Element} Prescription view inside the active portal layout.
+ */
 export default function ViewPrescription() {
   const { appointmentId } = useParams();
 
@@ -75,12 +90,16 @@ export default function ViewPrescription() {
 
         setPrescription(data);
       } catch (err) {
-        console.error("Failed to load prescription:", err);
+        console.error("Failed to load prescription:", err?.response?.status || "request_error");
 
-        setError(
-          err?.response?.data?.message ||
-            "Prescription not found."
-        );
+        if (err?.response?.status === 401 || err?.response?.status === 403) {
+          setError("You are not authorized to view this prescription.");
+        } else {
+          setError(
+            err?.response?.data?.message ||
+              "Prescription not found."
+          );
+        }
       } finally {
         setLoading(false);
       }

@@ -1,33 +1,51 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import axios from "axios";
 
 const API_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 
+/**
+ * Public A4-printable digital prescription viewer (`/prescription/view/:appointmentId`).
+ *
+ * Calls `GET /api/prescription/search/{appointmentId}` directly via `axios` on mount
+ * (bypassing `prescriptionService.js`), displays loading/not-found states, and
+ * embeds dedicated screen, mobile, and `@media print` CSS sized to exact A4 portrait
+ * dimensions (`210mm x 297mm`) with `7mm` margins so `window.print()` fits on one page.
+ *
+ * @returns {JSX.Element} Printable prescription view.
+ */
 function PublicPrescriptionView() {
   const { appointmentId } = useParams();
+  const [searchParams] = useSearchParams();
+  const rxToken = searchParams.get("token");
 
   const [prescription, setPrescription] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState(false);
 
   useEffect(() => {
     const loadPrescription = async () => {
       try {
+        setAuthError(false);
+        const query = rxToken ? `?token=${encodeURIComponent(rxToken)}` : "";
         const response = await axios.get(
-          `${API_URL}/api/prescription/search/${appointmentId}`
+          `${API_URL}/api/prescription/search/${appointmentId}${query}`
         );
 
         setPrescription(response.data);
       } catch (error) {
-        console.error("Failed to load prescription:", error);
+        if (error?.response?.status === 401 || error?.response?.status === 403) {
+          setAuthError(true);
+        }
+        setPrescription(null);
       } finally {
         setLoading(false);
       }
     };
 
     loadPrescription();
-  }, [appointmentId]);
+  }, [appointmentId, rxToken]);
 
   if (loading) {
     return (
@@ -41,9 +59,11 @@ function PublicPrescriptionView() {
 
   if (!prescription) {
     return (
-      <div className="min-h-screen bg-[#020617] flex items-center justify-center">
+      <div className="min-h-screen bg-[#020617] flex items-center justify-center px-4 text-center">
         <h2 className="text-red-500 text-xl">
-          Prescription Not Found
+          {authError
+            ? "This prescription link is invalid, expired, or requires authorization."
+            : "Prescription Not Found"}
         </h2>
       </div>
     );

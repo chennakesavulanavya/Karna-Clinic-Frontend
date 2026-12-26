@@ -14,12 +14,31 @@ import {
 } from "lucide-react";
 
 import ThemeToggle from "@/components/layout/ThemeToggle";
+import { clearAdminAuth } from "@/utils/authHeaders";
 
+/**
+ * Responsive application shell for all client-side-guarded Admin Portal pages.
+ *
+ * Layout strategy:
+ * - Below `lg`: Sticky mobile topbar (`lg:hidden`) opens a slide-over sidebar drawer
+ *   controlled by `mobileMenuOpen`, backed by a dimmed overlay (`z-50` backdrop, `z-[60]` drawer).
+ * - At `lg` and above: Fixed left sidebar (`w-64`, `hidden lg:flex`) paired with
+ *   `lg:pl-64` on the main content wrapper so content never scrolls under the sidebar.
+ *
+ * Uses `NavLink`'s `isActive` render prop to highlight the active admin route.
+ * Logout clears client-side `localStorage` keys (`adminLoggedIn` and legacy `adminToken`,
+ * which is never written by login) and redirects to `/admin/login`.
+ *
+ * @param {{ children: React.ReactNode }} props Active admin page component.
+ * @returns {JSX.Element} Admin portal layout.
+ */
 export default function AdminLayout({ children }) {
   const navigate = useNavigate();
 
+  // Controls visibility of the slide-over navigation drawer on viewports < lg.
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // Sidebar navigation items mapped directly to protected routes in `AppRoutes.jsx`.
   const menu = [
     {
       name: "Dashboard",
@@ -54,8 +73,7 @@ export default function AdminLayout({ children }) {
   ];
 
   const logout = () => {
-    localStorage.removeItem("adminToken");
-    localStorage.removeItem("adminLoggedIn");
+    clearAdminAuth();
 
     navigate("/admin/login");
   };

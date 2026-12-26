@@ -33,6 +33,27 @@ import {
   Loader2,
 } from "lucide-react";
 
+/**
+ * Shared digital prescription authoring form (`WritePrescription.jsx`).
+ *
+ * Supports both Doctor (`/doctor/prescription/:appointmentId`) and Admin
+ * (`/admin/prescription/:appointmentId`, intended) flows by inspecting
+ * `location.pathname.startsWith("/admin")`:
+ * 1. Loads appointment details from the matching role endpoint.
+ * 2. Validates required `diagnosis` and `medicines` fields before submit.
+ * 3. Calls `savePrescription` (`POST /api/prescription`) passing
+ *    `appointmentId: appointment.id` (the numeric DB PK, matching what
+ *    `PrescriptionService.savePrescription` parses with `Long.valueOf(...)`).
+ *    Saving triggers patient email and WhatsApp notifications on the backend.
+ * 4. Calls `completeConsultation` / `completeAdminConsultation` to mark status `COMPLETED`.
+ * 5. Redirects to the corresponding `ViewPrescription` route.
+ *
+ * Note: Component is exported as `Prescription`, which shares its name with
+ * `src/pages/Doctor/Prescription.jsx` (the history list). In `AppRoutes.jsx`,
+ * `/admin/prescription/:appointmentId` currently points to the history list by mistake.
+ *
+ * @returns {JSX.Element} Prescription creation form wrapped in `AdminLayout` or `DoctorLayout`.
+ */
 export default function Prescription() {
   const { appointmentId } = useParams();
 
@@ -40,8 +61,10 @@ export default function Prescription() {
 
   const location = useLocation();
 
+  // Reuses this single form for both roles by switching API calls and layout based on URL prefix.
   const isAdmin = location.pathname.startsWith("/admin");
 
+  // Only read doctor session state when outside `/admin` routes to avoid unnecessary coupling.
   const doctor = isAdmin ? null : getCurrentDoctor();
 
   const [appointment, setAppointment] = useState(null);
@@ -66,6 +89,8 @@ export default function Prescription() {
   |--------------------------------------------------------------------------
   */
 
+  // Loads the target appointment from either the admin or doctor endpoint so patient
+  // identity fields can be shown for verification and copied into the prescription payload.
   useEffect(() => {
     const loadPatient = async () => {
       try {
@@ -89,7 +114,7 @@ export default function Prescription() {
 
         setAppointment(data);
       } catch (error) {
-        console.error("Failed to load patient:", error);
+        console.error("Failed to load patient:", error?.response?.status || "request_error");
 
         setError(
           error?.message ||
@@ -109,6 +134,7 @@ export default function Prescription() {
   |--------------------------------------------------------------------------
   */
 
+  /** Functional state updater modifying a single prescription field while preserving sibling inputs. */
   const updatePrescription = (field, value) => {
     setPrescription((previous) => ({
       ...previous,
@@ -122,6 +148,17 @@ export default function Prescription() {
   |--------------------------------------------------------------------------
   */
 
+  /**
+   * Orchestrates the two-step prescription submission:
+   * 1. Persists the prescription (`POST /api/prescription`) using `appointment.id`
+   *    (numeric DB PK parsed by `PrescriptionService.savePrescription`), which also
+   *    triggers Brevo email and WhatsApp "prescription ready" alerts server-side.
+   * 2. Immediately marks the parent appointment `COMPLETED` on the matching role endpoint.
+   * 3. Navigates to the matching printable `ViewPrescription` route.
+   *
+   * Note: Saving and completing are separate HTTP calls, so if step 2 fails after step 1
+   * succeeds, the prescription row already exists while the appointment stays open.
+   */
   const handleSavePrescription = async () => {
     if (!appointment?.id) {
       alert("Appointment information is missing.");
@@ -190,7 +227,7 @@ export default function Prescription() {
           : `/doctor/view-prescription/${appointment.id}`
       );
     } catch (error) {
-      console.error("Failed to save prescription:", error);
+      console.error("Failed to save prescription:", error?.response?.status || "request_error");
 
       alert(
         error?.response?.data?.message ||

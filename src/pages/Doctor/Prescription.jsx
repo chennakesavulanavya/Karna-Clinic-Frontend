@@ -16,7 +16,22 @@ import {
 import DoctorLayout from "@/layouts/DoctorLayout";
 
 import { getCurrentDoctor } from "@/services/doctorAuthService";
+import { getDoctorAuthHeaders, handleUnauthorizedStatus } from "@/utils/authHeaders";
 
+/**
+ * Doctor prescription history list page (`/doctor/prescription`).
+ *
+ * Fetches every prescription created by the logged-in doctor directly via `fetch`
+ * (`GET /api/prescription/doctor/{doctorId}`), computes total/unique-patient/latest
+ * stats with `useMemo`, supports client-side search across patient name,
+ * `appointmentId`, and `diagnosis`, and links to `/doctor/view-prescription/{appointmentId}`.
+ *
+ * Routing note: `AppRoutes.jsx` also currently mounts this history component at
+ * `/admin/prescription/:appointmentId`, where `getCurrentDoctor()` is null and the
+ * page shows `"Doctor information is not available."` inside `DoctorLayout`.
+ *
+ * @returns {JSX.Element} Prescription history view inside `DoctorLayout`.
+ */
 export default function Prescription() {
   const navigate = useNavigate();
 
@@ -64,8 +79,18 @@ export default function Prescription() {
           "http://localhost:8080";
 
         const response = await fetch(
-          `${API_URL}/api/prescription/doctor/${doctor.doctorId}`
+          `${API_URL}/api/prescription/doctor/${doctor.doctorId}`,
+          {
+            headers: getDoctorAuthHeaders(),
+          },
         );
+
+        if (response.status === 401 || response.status === 403) {
+          handleUnauthorizedStatus(response.status, "doctor");
+          setError("Your doctor session has expired. Please sign in again.");
+          setPrescriptions([]);
+          return;
+        }
 
         if (!response.ok) {
           throw new Error(
@@ -84,7 +109,7 @@ export default function Prescription() {
       } catch (error) {
         console.error(
           "Failed to load prescriptions:",
-          error
+          error?.response?.status || "request_error"
         );
 
         setPrescriptions([]);

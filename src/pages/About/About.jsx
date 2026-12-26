@@ -12,6 +12,23 @@ import { Helmet } from "react-helmet-async";
 import "swiper/css";
 import "swiper/css/navigation";
 
+/**
+ * Public "About Karna Clinic" page (`/about`).
+ *
+ * Displays the hardcoded founder/chief consultant profile alongside additional
+ * doctors fetched from `GET /api/doctors/public`:
+ * - Renders stacked full-width `DoctorCard` items when `doctors.length <= 3`.
+ * - Switches to a responsive `Swiper` carousel of `DoctorMiniCard` items when
+ *   more than 3 doctors are returned, opening `DoctorModal` on "More About".
+ * - Locks `document.body.style.overflow` while `DoctorModal` is open (cleaned up on unmount).
+ * - `getDoctorImage` supports both absolute Supabase Storage URLs (`http*`) and
+ *   legacy backend-relative `/uploads/...` paths.
+ *
+ * Note: `selectedDoctor` already receives a processed `imageUrl` when set, so
+ * passing it through `getDoctorImage` again on modal render is idempotent for `http*` URLs.
+ *
+ * @returns {JSX.Element} Clinic overview and consulting team page.
+ */
 function About() {
   const [doctors, setDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
@@ -39,7 +56,7 @@ const getDoctorImage = (imageUrl) => {
       const data = await getPublicDoctors();
       setDoctors(data);
     } catch (error) {
-      console.error("Failed to load doctors:", error);
+      console.error("Failed to load doctors:", error?.response?.status || "request_error");
     }
   };
 

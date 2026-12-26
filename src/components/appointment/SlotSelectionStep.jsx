@@ -43,6 +43,30 @@ const DEFAULT_ADMIN_DOCTOR = {
   isAdmin: true,
 };
 
+/**
+ * Booking Wizard — Step 4: Date, Doctor & Time Slot Selection.
+ *
+ * Key responsibilities:
+ * - Always prepends the hardcoded `DEFAULT_ADMIN_DOCTOR` (id `16`, fee `₹400`) ahead
+ *   of available doctors fetched from `/api/doctors/public` so booking never has
+ *   an empty doctor list even if no additional specialists are configured.
+ * - Uses `react-calendar` to select today or future dates (past days disabled).
+ * - Fetches unbooked slots from `GET /api/appointments/available-slots` whenever
+ *   `selectedDoctorId` or `selectedDate` changes, then filters out already-elapsed
+ *   times if the chosen date is today (`generateSlots`).
+ * - Clears any previously picked slot whenever the user changes date or doctor so
+ *   stale slot selections can never be booked for the wrong doctor/day.
+ * - Uses controlled Radix `Select` menus (`doctorOpen`, `slotOpen`) paired with a
+ *   blurred modal backdrop (`fixed inset-0 z-40`) to improve focus on mobile/desktop.
+ *
+ * @param {{
+ *   doctors?: Array<Object>,
+ *   loadingDoctors: boolean,
+ *   nextStep: Function,
+ *   prevStep: Function
+ * }} props
+ * @returns {JSX.Element} Date picker, doctor selector, slot selector, and summary card.
+ */
 export default function SlotSelectionStep({
   doctors = [],
   loadingDoctors,
@@ -52,12 +76,15 @@ export default function SlotSelectionStep({
   const { appointmentData, setAppointmentData } =
     useAppointment();
 
+  // Controlled open states for Radix Select popovers so a shared backdrop overlay can render behind them.
   const [doctorOpen, setDoctorOpen] = useState(false);
   const [slotOpen, setSlotOpen] = useState(false);
 
+  // Filtered list of selectable 12-hour slot strings returned for the active doctor + date.
   const [availableSlots, setAvailableSlots] =
     useState([]);
 
+  // Loading indicator inside the time-slot dropdown while `/available-slots` is in flight.
   const [loadingSlots, setLoadingSlots] =
     useState(false);
 
@@ -67,6 +94,7 @@ export default function SlotSelectionStep({
   |--------------------------------------------------------------------------
   */
 
+  // Memoized list excluding unavailable doctors and preventing duplication of hardcoded admin id 16.
   const availableDoctors = useMemo(() => {
     return doctors.filter(
       (doctor) =>
@@ -128,6 +156,7 @@ export default function SlotSelectionStep({
   |--------------------------------------------------------------------------
   */
 
+  // Formats a JS Date into local `YYYY-MM-DD` (avoids UTC off-by-one shifts caused by `toISOString()`).
   const formatLocalDate = (date) => {
     const year = date.getFullYear();
 
@@ -148,69 +177,44 @@ export default function SlotSelectionStep({
   |--------------------------------------------------------------------------
   */
 
+  // Parses 12-hour slot labels returned by the backend and strips past slots when viewing today.
+  // Filters same-day slots strictly against the clinic's Asia/Kolkata timezone (P26R-MED-01).
   const generateSlots = (backendSlots) => {
     const now = new Date();
+    const istParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).formatToParts(now);
 
-    const today = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-    );
+    const part = (type) =>
+      Number(istParts.find((p) => p.type === type)?.value ?? 0);
+    const todayIstKey = `${part("year")}-${String(part("month")).padStart(2, "0")}-${String(part("day")).padStart(2, "0")}`;
+    const nowIstMinutes = (part("hour") % 24) * 60 + part("minute");
 
-    const selected = new Date(
-      selectedDate.getFullYear(),
-      selectedDate.getMonth(),
-      selectedDate.getDate(),
-    );
-
-    /*
-     * Future dates:
-     * return all backend slots.
-     */
-
-    if (
-      selected.getTime() !== today.getTime()
-    ) {
+    const selectedKey = formatLocalDate(selectedDate);
+    if (selectedKey < todayIstKey) {
+      return [];
+    }
+    if (selectedKey !== todayIstKey) {
       return backendSlots;
     }
 
-    /*
-     * Today's date:
-     * remove already-passed slots.
-     */
-
     return backendSlots.filter((slot) => {
-      const [time, period] =
-        slot.split(" ");
-
-      let [hour, minute] =
-        time.split(":").map(Number);
-
-      if (
-        period === "PM" &&
-        hour !== 12
-      ) {
+      const [time, period] = slot.split(" ");
+      let [hour, minute] = time.split(":").map(Number);
+      if (period === "PM" && hour !== 12) {
         hour += 12;
       }
-
-      if (
-        period === "AM" &&
-        hour === 12
-      ) {
+      if (period === "AM" && hour === 12) {
         hour = 0;
       }
-
-      const slotDate =
-        new Date(selected);
-
-      slotDate.setHours(
-        hour,
-        minute,
-        0,
-        0,
-      );
-
-      return slotDate > now;
+      const slotMinutes = hour * 60 + minute;
+      return slotMinutes > nowIstMinutes;
     });
   };
 
@@ -226,6 +230,7 @@ export default function SlotSelectionStep({
   |--------------------------------------------------------------------------
   */
 
+  // Auto-selects the default admin doctor once loading completes if no doctor is saved in context.
   useEffect(() => {
     if (
       !loadingDoctors &&
@@ -347,6 +352,7 @@ export default function SlotSelectionStep({
   |--------------------------------------------------------------------------
   */
 
+  // Queries backend slot availability whenever either the selected doctor or date changes.
   useEffect(() => {
     async function loadSlots() {
       if (
@@ -374,7 +380,7 @@ export default function SlotSelectionStep({
       } catch (err) {
         console.error(
           "Failed to load appointment slots:",
-          err,
+          err?.response?.status || "request_error",
         );
 
         setAvailableSlots([]);

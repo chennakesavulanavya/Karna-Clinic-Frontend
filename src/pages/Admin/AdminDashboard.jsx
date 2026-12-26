@@ -19,6 +19,20 @@ import {
   getRecentAppointments,
 } from "../../services/dashboardService";
 
+/**
+ * Admin Portal overview dashboard (`/admin/dashboard`).
+ *
+ * Fetches KPI statistics (`getDashboardStats`) and the 5 most recent bookings
+ * (`getRecentAppointments`) in parallel via `Promise.all` inside `useEffect`,
+ * rendering summary cards, quick-action navigation tiles, a desktop table
+ * (`hidden md:block`), and responsive mobile appointment cards (`md:hidden`).
+ *
+ * Note: On the backend, `AppointmentService.getDashboardStats()` currently
+ * returns the same `completed` count for both `completedAppointments` and
+ * `completedConsultations`.
+ *
+ * @returns {JSX.Element} Admin dashboard view inside `AdminLayout`.
+ */
 export default function AdminDashboard() {
   const navigate = useNavigate();
 
@@ -44,7 +58,7 @@ export default function AdminDashboard() {
       setStats(dashboardData);
       setAppointments(appointmentData);
     } catch (error) {
-      console.error("Dashboard load error:", error);
+      console.error("Dashboard load error:", error?.response?.status || "request_error");
     }
   }
 

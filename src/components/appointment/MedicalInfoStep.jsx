@@ -1,19 +1,57 @@
+import { useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
 import { useAppointment } from "@/hooks/useAppointment";
+import {
+  REPORT_ACCEPT_ATTR,
+  REPORT_MAX_COUNT,
+  validateReportFiles,
+} from "@/services/reportService";
 
+/**
+ * Booking Wizard — Step 2: Medical Information & Report Uploads.
+ *
+ * Captures symptom description (`issue`), previous test/scan notes (`investigations`),
+ * and optional multi-file medical reports (`reports`) directly in `AppointmentContext`.
+ *
+ * Implementation notes:
+ * - Unlike Step 1, this step does not use `react-hook-form` or `medicalSchema`
+ *   (all fields are optional and controlled directly via `handleChange`).
+ * - Files are stored in context as browser `File` objects under `appointmentData.reports`
+ *   and uploaded sequentially to `POST /api/appointments/{id}/reports` only **after**
+ *   Razorpay payment verification succeeds in `PaymentStep`. Because `AppointmentContext`
+ *   persists state via `JSON.stringify`, reloading the browser before payment loses
+ *   the underlying binary `File` data.
+ *
+ * @param {{ nextStep: Function, prevStep: Function }} props Wizard navigation callbacks.
+ * @returns {JSX.Element} Medical history and file attachment form.
+ */
 export default function MedicalInfoStep({ nextStep, prevStep }) {
   const { appointmentData, setAppointmentData } = useAppointment();
+  const [uploadError, setUploadError] = useState("");
 
+  /**
+   * Unified change handler for textareas and the multi-file `<input type="file">`.
+   * Validates allowed extensions, 10 MB size cap, and max 5 files client-side for UX;
+   * backend validates magic bytes and limits authoritatively on upload.
+   */
   const handleChange = (e) => {
     const { name, value, files } = e.target;
 
     if (files?.length) {
+      const combined = [...(appointmentData.reports || []), ...Array.from(files)];
+      const err = validateReportFiles(combined);
+      if (err) {
+        setUploadError(err);
+        e.target.value = "";
+        return;
+      }
+      setUploadError("");
       setAppointmentData((prev) => ({
         ...prev,
-        [name]: [...(prev[name] || []), ...Array.from(files)],
+        [name]: combined,
       }));
     } else {
       setAppointmentData((prev) => ({
@@ -110,6 +148,7 @@ export default function MedicalInfoStep({ nextStep, prevStep }) {
           <input
             type="file"
             multiple
+            accept={REPORT_ACCEPT_ATTR}
             name="reports"
             onChange={handleChange}
             className="
@@ -129,8 +168,14 @@ export default function MedicalInfoStep({ nextStep, prevStep }) {
           />
 
           <p className="text-muted-foreground text-sm mt-4">
-            Upload scans, prescriptions, reports or medical images.
+            Allowed: PDF, JPG, JPEG, PNG, WebP. Maximum {REPORT_MAX_COUNT} files, 10 MB each.
           </p>
+
+          {uploadError && (
+            <p className="mt-2 text-sm font-medium text-red-600 dark:text-red-400">
+              {uploadError}
+            </p>
+          )}
 
           {appointmentData.reports?.length > 0 && (
             <div className="mt-4 space-y-1">

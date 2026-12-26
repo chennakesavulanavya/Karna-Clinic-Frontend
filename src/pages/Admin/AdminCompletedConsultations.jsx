@@ -18,6 +18,15 @@ import {
   getCompletedConsultations,
 } from "@/services/adminConsultationService";
 
+/**
+ * Admin history view of completed consultations (`/admin/completed-consultations`).
+ *
+ * Loads all `COMPLETED` appointments (`GET /api/admin/consultations/completed`),
+ * applies memoized (`useMemo`) client-side search (name / `appointmentId`) and
+ * exact date filtering, and links each item to `/admin/view-prescription/{id}`.
+ *
+ * @returns {JSX.Element} Completed consultation archive inside `AdminLayout`.
+ */
 export default function AdminCompletedConsultations() {
   const navigate = useNavigate();
 
@@ -40,7 +49,7 @@ export default function AdminCompletedConsultations() {
 
       setAppointments(Array.isArray(data) ? data : []);
     } catch (error) {
-      console.error("Failed to load completed consultations:", error);
+      console.error("Failed to load completed consultations:", error?.response?.status || "request_error");
 
       setAppointments([]);
     } finally {

@@ -7,13 +7,19 @@ import { useAppointment } from "@/hooks/useAppointment";
 
 import { useNavigate } from "react-router-dom";
 
-import {
-  saveAppointment,
-  uploadMedicalReports,
-} from "@/services/appointmentService";
+import { saveAppointment } from "@/services/appointmentService";
 
+import { formatApiErrorMessage, safeErrorSummary } from "@/utils/safeLog";
 import { createOrder, verifyPayment } from "@/services/paymentService";
 
+/**
+ * Dynamically injects Razorpay's `checkout.js` SDK script once per page session.
+ *
+ * Checks for the existing `#razorpay-sdk` `<script>` tag to avoid duplicate loads
+ * if the user retries payment or closes and reopens checkout.
+ *
+ * @returns {Promise<boolean>} Resolves `true` when loaded successfully, `false` on script error.
+ */
 const loadRazorpayScript = () => {
   return new Promise((resolve) => {
     if (document.getElementById("razorpay-sdk")) {
@@ -35,8 +41,36 @@ const loadRazorpayScript = () => {
   });
 };
 
+/**
+ * Booking Wizard — Step 6: Razorpay Checkout & Appointment Finalization.
+ *
+ * Complete end-to-end payment sequence executed in `handlePayment()`:
+ * 1. Saves a `PENDING_PAYMENT` row via `POST /api/appointments` (server generates
+ *    the authoritative `appointmentId`, consultation fee, and initial status).
+ * 2. For legitimate server-verified zero-fee doctors (`paymentStatus: "NOT_REQUIRED"`),
+ *    skips Checkout, stores pending report `File` objects in memory only, deletes any
+ *    raw `meetingLink`/`reportAccessToken`, and navigates to `/success/appointment`.
+ * 3. Loads `https://checkout.razorpay.com/v1/checkout.js` if not already loaded.
+ * 4. Calls `POST /api/payment/create-order` to obtain `{ orderId, amount, currency, razorpayKey }`.
+ * 5. Opens the Razorpay Checkout modal; inside `handler`:
+ *    a. Verifies the payment signature server-side via `POST /api/payment/verify`,
+ *       which finalizes the appointment and queues Google Meet creation.
+ *    b. Holds any attached report `File` objects in React memory for email-OTP-gated
+ *       upload on `/success/appointment`.
+ *    c. Caches the safe receipt snapshot in `localStorage["appointment"]` (without raw
+ *       `meetingLink` or `reportAccessToken`), clears draft wizard state, and navigates
+ *       to `/success/appointment`.
+ *
+ * Known minor limitations (preserved unchanged outside Google Meet scope):
+ * - The 30-second `setTimeout` alert reads `loading` from a stale closure.
+ * - `doctorWhatsapp` uses a hardcoded clinic WhatsApp link.
+ *
+ * @param {{ prevStep: Function }} props Wizard navigation callback back to Step 5.
+ * @returns {JSX.Element} Summary, payment trigger button, and Razorpay notice card.
+ */
 export default function PaymentStep({ prevStep }) {
-  const { appointmentData, clearAppointmentData } = useAppointment();
+  const { appointmentData, clearAppointmentData, setPendingReportFiles } =
+    useAppointment();
 
   const navigate = useNavigate();
 
@@ -56,14 +90,8 @@ export default function PaymentStep({ prevStep }) {
     try {
       setLoading(true);
 
-      // Generate appointment ID before creating Razorpay order
-      const appointmentId = `KC-${Date.now()}`;
-
-      const doctorWhatsapp = "https://wa.me/918555866631";
-
+      // Server generates the authoritative appointmentId, fee, and initial PENDING_PAYMENT status.
       const pendingAppointment = {
-        appointmentId,
-
         fullName: appointmentData?.fullName,
 
         age: Number(appointmentData?.age),
@@ -82,32 +110,44 @@ export default function PaymentStep({ prevStep }) {
 
         consent: true,
 
-        paymentStatus: "PENDING_PAYMENT",
-
-        paymentAmount: consultationFee,
-
-        paymentId: null,
-
-        razorpayOrderId: null,
-
         doctorId: appointmentData?.selectedDoctorId,
 
-        doctorName: appointmentData?.selectedDoctorName,
-
-        specialization: appointmentData?.selectedDoctorSpecialization,
-
         medicalReports: "",
-
-        status: "PENDING_PAYMENT",
-
-        bookedAt: new Date().toISOString(),
       };
 
-      console.log("Creating pending appointment:", pendingAppointment);
-
       const savedPendingAppointment = await saveAppointment(pendingAppointment);
+      const serverAppointmentId = savedPendingAppointment?.appointmentId;
+      const serverFee = savedPendingAppointment?.paymentAmount ?? consultationFee;
 
-      console.log("Pending appointment created:", savedPendingAppointment);
+      // Legitimate zero-fee consultations are confirmed server-side without Razorpay Checkout.
+      // Phase 2.7.2: Patients independently verify their registered email via OTP on the
+      // confirmation page before uploading or viewing medical reports (zero weaker shortcut).
+      if (savedPendingAppointment?.paymentStatus === "NOT_REQUIRED") {
+        const queuedReports = Array.isArray(appointmentData?.reports)
+          ? appointmentData.reports.filter((file) => file instanceof File)
+          : [];
+        const hasPendingReports = queuedReports.length > 0;
+        if (hasPendingReports) {
+          // Hold File objects strictly in React memory (never localStorage) across redirect
+          // so patients do not have to re-select files after email OTP verification (P272R-LOW-04).
+          setPendingReportFiles(queuedReports);
+        }
+        const freeSuccessData = {
+          ...savedPendingAppointment,
+          medicalReports: "",
+          reportUploadWarning: hasPendingReports
+            ? `${queuedReports.length} medical report(s) are ready to upload in this tab. Verify your registered email below to securely upload them without re-selecting.`
+            : "",
+          doctorWhatsapp: "https://wa.me/918555866631",
+        };
+        delete freeSuccessData.meetingLink;
+        delete freeSuccessData.reportAccessToken;
+        localStorage.setItem("appointment", JSON.stringify(freeSuccessData));
+        clearAppointmentData();
+        setLoading(false);
+        navigate("/success/appointment");
+        return;
+      }
 
       const timeout = setTimeout(() => {
         if (loading) {
@@ -126,8 +166,8 @@ export default function PaymentStep({ prevStep }) {
       }
 
       const order = await createOrder(
-        consultationFee,
-        appointmentId,
+        serverFee,
+        serverAppointmentId,
         appointmentData?.fullName,
         appointmentData?.email,
         appointmentData?.phone
@@ -165,16 +205,22 @@ export default function PaymentStep({ prevStep }) {
 
         notes: {
           patientName: appointmentData?.fullName,
-          appointmentId,
+          appointmentId: serverAppointmentId,
           consultationType: "Online Consultation",
         },
 
+        // Runs only after Razorpay confirms payment in the Checkout modal.
+        // Verifies signature server-side (which also finalizes payment & queues Google Meet).
+        // Phase 2.7.2: Payment alone does NOT issue a medical-report token; patients
+        // verify their registered email via OTP on the confirmation page before uploading
+        // or viewing private reports.
         handler: async function (response) {
           try {
             const verification = await verifyPayment({
               razorpayOrderId: response.razorpay_order_id,
               razorpayPaymentId: response.razorpay_payment_id,
               razorpaySignature: response.razorpay_signature,
+              appointmentId: serverAppointmentId,
             });
 
             if (verification !== "PAYMENT_VERIFIED") {
@@ -183,76 +229,31 @@ export default function PaymentStep({ prevStep }) {
               return;
             }
 
-            let uploadedMedicalReports = [];
-
-            if (
-              appointmentData?.reports &&
-              appointmentData.reports.length > 0
-            ) {
-              uploadedMedicalReports = await uploadMedicalReports(
-                appointmentData.reports,
-              );
+            const queuedReports = Array.isArray(appointmentData?.reports)
+              ? appointmentData.reports.filter((file) => file instanceof File)
+              : [];
+            const hasPendingReports = queuedReports.length > 0;
+            if (hasPendingReports) {
+              // Hold File objects strictly in React memory (never localStorage) across redirect
+              // so patients do not have to re-select files after email OTP verification (P272R-LOW-04).
+              setPendingReportFiles(queuedReports);
             }
 
-            const finalAppointment = {
-              id: savedPendingAppointment?.id,
-              appointmentId,
-
-              fullName: appointmentData?.fullName,
-
-              age: Number(appointmentData?.age),
-
-              phone: appointmentData?.phone,
-
-              email: appointmentData?.email || null,
-
-              issue: appointmentData?.issue || "",
-
-              investigations: appointmentData?.investigations || "",
-
-              appointmentDate: selectedDate || "",
-
-              slot: appointmentData?.slot,
-
-              consent: true,
-
-              paymentStatus: "SUCCESS",
-
-              paymentAmount: consultationFee,
-
-              paymentId: response.razorpay_payment_id,
-
-              razorpayOrderId: response.razorpay_order_id,
-
-              doctorId: appointmentData?.selectedDoctorId,
-
-              doctorName: appointmentData?.selectedDoctorName,
-
-              specialization: appointmentData?.selectedDoctorSpecialization,
-
-              medicalReports: uploadedMedicalReports.join(","),
-
-              doctorWhatsapp,
-
-              status: "BOOKED",
-
-              bookedAt: 
-              savedPendingAppointment?.bookedAt ||
-              new Date().toISOString(),
-            };
-
-            console.log("Doctor ID =", appointmentData.selectedDoctorId);
-            console.log("Type =", typeof appointmentData.selectedDoctorId);
-            console.log(appointmentData);
-
-            const savedAppointment = await saveAppointment(finalAppointment);
-
             const successData = {
-              ...finalAppointment,
-              ...(savedAppointment || {}),
+              ...savedPendingAppointment,
+              paymentStatus: "SUCCESS",
+              status: "BOOKED",
+              paymentId: response.razorpay_payment_id,
+              razorpayOrderId: response.razorpay_order_id,
+              medicalReports: "",
+              reportUploadWarning: hasPendingReports
+                ? `Payment verified! ${queuedReports.length} medical report(s) are ready to upload in this tab. Verify your registered email below to securely upload them without re-selecting.`
+                : "",
+              doctorWhatsapp: "https://wa.me/918555866631",
             };
-
-            successData.appointmentDate = finalAppointment.appointmentDate;
+            delete successData.reportAccessToken;
+            // Never cache raw meeting URLs in localStorage; use meetingAccessToken via authorized API.
+            delete successData.meetingLink;
 
             localStorage.setItem("appointment", JSON.stringify(successData));
 
@@ -262,16 +263,14 @@ export default function PaymentStep({ prevStep }) {
 
             navigate("/success/appointment");
           } catch (err) {
-            console.error("Verification Error : ", err);
-            if (err.response) {
-              console.error(err.response.data);
-            }
+            console.error("Payment verification failed:", safeErrorSummary(err));
             setLoading(false);
 
             alert(
-              err?.response?.data ||
-                err?.message ||
+              formatApiErrorMessage(
+                err?.response?.data ?? err?.message,
                 "Unable to verify payment.",
+              ),
             );
           }
         },
@@ -289,7 +288,7 @@ export default function PaymentStep({ prevStep }) {
       const razorpay = new window.Razorpay(options);
 
       razorpay.on("payment.failed", function (response) {
-        console.error("Payment Failed:", response);
+        console.error("Payment failed:", response?.error?.code || "payment_failed");
 
         alert(
           response.error?.description || "Payment failed. Please try again.",
@@ -300,18 +299,15 @@ export default function PaymentStep({ prevStep }) {
 
       razorpay.open();
     } catch (error) {
-      console.error("Payment Error : ", error);
-
-      if (error.response) {
-        console.error(error.response.data);
-      }
+      console.error("Payment flow error:", safeErrorSummary(error));
 
       setLoading(false);
 
       alert(
-        error?.response?.data ||
-          error?.message ||
+        formatApiErrorMessage(
+          error?.response?.data ?? error?.message,
           "Unable to complete payment.",
+        ),
       );
     }
   }

@@ -23,6 +23,10 @@ import {
   updateDoctor,
   deleteDoctor,
   toggleDoctorStatus,
+  setDoctorActive,
+  getDoctorUpcomingAppointments,
+  reassignAppointment,
+  extractApiErrorMessage,
   uploadDoctorImage,
 } from "@/services/doctorService";
 
@@ -41,6 +45,23 @@ import { Textarea } from "@/components/ui/textarea";
 
 import AdminLayout from "@/layouts/AdminLayout";
 
+/**
+ * Admin doctor management page (`/admin/doctors`).
+ *
+ * Supports full CRUD (`getAllDoctors`, `createDoctor`, `updateDoctor`, `deleteDoctor`),
+ * availability toggling (`toggleDoctorStatus`), and profile photo uploads directly
+ * to Supabase Storage (`uploadDoctorImage` → `doctor-images` bucket) so images persist
+ * across backend container restarts.
+ *
+ * Uses Radix `Dialog` modals to confirm doctor updates (`showEditConfirm`) and
+ * deletions (`deleteDoctorId`).
+ *
+ * Documented implementation notes:
+ * - `startEditing` normalizes missing `phone` to `""` (fixed in Phase 3.5.14 / P3513-LOW-03).
+ * - `confirmUpdateDoctor` invokes `handleSubmit(new Event("submit"))` directly.
+ *
+ * @returns {JSX.Element} Doctor management page inside `AdminLayout`.
+ */
 export default function ManageDoctors() {
   const navigate = useNavigate();
 
@@ -55,6 +76,15 @@ export default function ManageDoctors() {
   const [showEditConfirm, setShowEditConfirm] = useState(false);
 
   const [deleteDoctorId, setDeleteDoctorId] = useState(null);
+  const [deactivateDoctor, setDeactivateDoctor] = useState(null);
+  const [statusError, setStatusError] = useState("");
+  const [reassignDoctor, setReassignDoctor] = useState(null);
+  const [upcomingItems, setUpcomingItems] = useState([]);
+  const [loadingUpcoming, setLoadingUpcoming] = useState(false);
+  const [selectedTargets, setSelectedTargets] = useState({});
+  const [reassignReasons, setReassignReasons] = useState({});
+  const [reassignFeedback, setReassignFeedback] = useState("");
+  const [submittingApptId, setSubmittingApptId] = useState(null);
 
   const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
@@ -87,6 +117,11 @@ export default function ManageDoctors() {
   |--------------------------------------------------------------------------
   */
 
+  /**
+   * Resolves doctor photo URLs across both storage eras:
+   * - Absolute `http*` URLs served directly from Supabase Storage (`doctor-images`).
+   * - Legacy backend-relative `/uploads/...` paths prefixed with `API_BASE_URL`.
+   */
   const getDoctorImage = (imageUrl) => {
     if (!imageUrl) {
       return "https://placehold.co/300x300?text=Doctor";
@@ -105,13 +140,14 @@ export default function ManageDoctors() {
   |--------------------------------------------------------------------------
   */
 
+  // Fetches all doctors (both available and unavailable) so admins can re-enable hidden profiles.
   async function loadDoctors() {
     try {
       const data = await getAllDoctors();
 
       setDoctors(Array.isArray(data) ? data : []);
     } catch (error) {
-      console.error("Failed to load doctors:", error);
+      console.error("Failed to load doctors:", error?.response?.status || "request_error");
     }
   }
 
@@ -129,6 +165,7 @@ export default function ManageDoctors() {
   |--------------------------------------------------------------------------
   */
 
+  /** Captures the chosen file for upload and creates a temporary browser object URL for instant preview. */
   const handleImageSelect = (e) => {
     const file = e.target.files?.[0];
 
@@ -144,6 +181,7 @@ export default function ManageDoctors() {
   |--------------------------------------------------------------------------
   */
 
+  /** Functional state updater merging a single edited field without clobbering sibling form values. */
   const updateFormField = (field, value) => {
     setFormData((prev) => ({
       ...prev,
@@ -157,6 +195,13 @@ export default function ManageDoctors() {
   |--------------------------------------------------------------------------
   */
 
+  /**
+   * Shared create/update submission handler.
+   * Uploads any newly selected photo to Supabase Storage *first* so the backend
+   * record receives the persisted public URL rather than binary file data.
+   * Preserves `editingDoctor.imageUrl` when updating without selecting a new photo,
+   * and omits blank password enforcement on edit so existing BCrypt hashes stay intact.
+   */
   async function handleSubmit(e) {
     e.preventDefault();
 
@@ -209,6 +254,7 @@ export default function ManageDoctors() {
       */
 
       if (editingDoctor) {
+        const isEditingInactive = editingDoctor.active === false;
         await updateDoctor(editingDoctor.id, {
           fullName: formData.fullName,
           specialization: formData.specialization,
@@ -217,10 +263,10 @@ export default function ManageDoctors() {
           bio: formData.bio,
           consultationFee: Number(formData.consultationFee),
           imageUrl: imageUrl || editingDoctor.imageUrl,
-          available: formData.available,
+          available: isEditingInactive ? false : formData.available,
           displayOrder: formData.displayOrder,
           email: formData.email,
-          phone: formData.phone.trim() || null,
+          phone: (formData.phone || "").trim() || null,
           password: formData.password,
         });
 
@@ -243,7 +289,7 @@ export default function ManageDoctors() {
           available: true,
           displayOrder: doctors.length + 1,
           email: formData.email,
-          phone: formData.phone.trim() || null,
+          phone: (formData.phone || "").trim() || null,
           password: formData.password,
         });
 
@@ -254,9 +300,9 @@ export default function ManageDoctors() {
 
       await loadDoctors();
     } catch (error) {
-      console.error(error);
+      console.error("Doctor save failed:", error?.response?.status || "request_error");
 
-      alert(error?.response?.data || error?.message || "Operation Failed");
+      alert(extractApiErrorMessage(error, "Operation Failed"));
     } finally {
       setLoading(false);
     }
@@ -285,6 +331,11 @@ export default function ManageDoctors() {
   |--------------------------------------------------------------------------
   */
 
+  /**
+   * Populates the form with an existing doctor's fields, clears `password` so
+   * admins only send a new password when explicitly changing it, and scrolls
+   * smoothly back to the top form.
+   */
   const startEditing = (doctor) => {
     setEditingDoctor(doctor);
 
@@ -298,7 +349,7 @@ export default function ManageDoctors() {
       available: doctor.available,
       displayOrder: doctor.displayOrder || 1,
       email: doctor.email || "",
-      phone: doctor.phone?.trim() || null,
+      phone: doctor.phone?.trim() || "",
       password: "",
     });
 
@@ -317,6 +368,7 @@ export default function ManageDoctors() {
   |--------------------------------------------------------------------------
   */
 
+  /** Closes the update confirmation dialog and delegates to `handleSubmit` with a synthetic event. */
   const confirmUpdateDoctor = async () => {
     setShowEditConfirm(false);
 
@@ -329,19 +381,98 @@ export default function ManageDoctors() {
   |--------------------------------------------------------------------------
   */
 
+  /** Confirms deletion of `deleteDoctorId`, clears modal state, and refreshes the directory. */
   const handleDeleteDoctor = async () => {
     try {
+      setStatusError("");
       await deleteDoctor(deleteDoctorId);
 
       setDeleteDoctorId(null);
 
       await loadDoctors();
     } catch (error) {
-      console.error(error);
+      console.error("Doctor delete failed:", error?.response?.status || "request_error");
+      setDeleteDoctorId(null);
+      const msg = extractApiErrorMessage(error, "Failed to delete doctor.");
+      setStatusError(msg);
+      alert(msg);
+    }
+  };
 
-      alert(
-        error?.response?.data || error?.message || "Failed to delete doctor",
+  /** Opens confirmation modal before deactivating, or reactivates directly. */
+  const handleToggleActive = async (doctor) => {
+    const nextActive = doctor.active === false;
+    if (!nextActive) {
+      if (doctor.isAdmin) {
+        setStatusError("The designated admin doctor account cannot be deactivated.");
+        return;
+      }
+      setDeactivateDoctor(doctor);
+      return;
+    }
+    await executeSetDoctorActive(doctor, true);
+  };
+
+  const executeSetDoctorActive = async (doctor, nextActive) => {
+    try {
+      setStatusError("");
+      setDeactivateDoctor(null);
+      await setDoctorActive(doctor.id, nextActive);
+      await loadDoctors();
+      if (!nextActive) {
+        await openReassignmentReview({ ...doctor, active: false, available: false });
+      }
+    } catch (error) {
+      console.error("Doctor active update failed:", error?.response?.status || "request_error");
+      setStatusError(extractApiErrorMessage(error, "Failed to update doctor account status."));
+    }
+  };
+
+  const openReassignmentReview = async (doctor) => {
+    setReassignDoctor(doctor);
+    setReassignFeedback("");
+    setSelectedTargets({});
+    setReassignReasons({});
+    setLoadingUpcoming(true);
+    try {
+      const items = await getDoctorUpcomingAppointments(doctor.id);
+      setUpcomingItems(Array.isArray(items) ? items : []);
+    } catch (error) {
+      setUpcomingItems([]);
+      setReassignFeedback(extractApiErrorMessage(error, "Failed to load upcoming appointments."));
+    } finally {
+      setLoadingUpcoming(false);
+    }
+  };
+
+  const handleConfirmReassign = async (item, leaveForAdmin = false) => {
+    const targetDoctorId = selectedTargets[item.id];
+    if (!leaveForAdmin && !targetDoctorId) {
+      setReassignFeedback("Select an eligible target doctor before confirming reassignment.");
+      return;
+    }
+    setSubmittingApptId(item.id);
+    setReassignFeedback("");
+    try {
+      const result = await reassignAppointment(item.id, {
+        targetDoctorId: leaveForAdmin ? null : Number(targetDoctorId),
+        expectedPreviousDoctorId: item.currentDoctorId,
+        reason: reassignReasons[item.id] || "",
+        leaveForAdmin,
+      });
+      setReassignFeedback(
+        leaveForAdmin
+          ? `${item.appointmentId} left intact for admin handling.`
+          : `${item.appointmentId} reassigned to ${result.newDoctorName}. Calendar: ${result.calendarSyncStatus}, Patient: ${result.patientNotifyStatus} (Email: ${result.patientEmailNotifyStatus}, WA: ${result.patientWhatsappNotifyStatus}), Doctor: ${result.doctorNotifyStatus} (Email: ${result.doctorEmailNotifyStatus}, WA: ${result.doctorWhatsappNotifyStatus}).`,
       );
+      if (reassignDoctor) {
+        const refreshed = await getDoctorUpcomingAppointments(reassignDoctor.id);
+        setUpcomingItems(Array.isArray(refreshed) ? refreshed : []);
+      }
+    } catch (error) {
+      setReassignFeedback(extractApiErrorMessage(error, "Could not reassign appointment."));
+    } finally {
+      setSubmittingApptId(null);
     }
   };
 
@@ -353,9 +484,13 @@ export default function ManageDoctors() {
 
   const totalDoctors = doctors.length;
 
-  const activeDoctors = doctors.filter((doctor) => doctor.available).length;
+  const accountActiveDoctors = doctors.filter((doctor) => doctor.active !== false).length;
 
-  const inactiveDoctors = totalDoctors - activeDoctors;
+  const acceptingBookingsDoctors = doctors.filter(
+    (doctor) => doctor.active !== false && doctor.available,
+  ).length;
+
+  const deactivatedDoctors = totalDoctors - accountActiveDoctors;
 
   /*
   |--------------------------------------------------------------------------
@@ -422,7 +557,13 @@ export default function ManageDoctors() {
               STATS
           ================================================================ */}
 
-          <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {statusError && (
+            <div className="mb-6 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+              {statusError}
+            </div>
+          )}
+
+          <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-4">
             <StatCard
               icon={<Users size={20} />}
               label="Total Doctors"
@@ -432,15 +573,22 @@ export default function ManageDoctors() {
 
             <StatCard
               icon={<CheckCircle2 size={20} />}
-              label="Available Doctors"
-              value={activeDoctors}
+              label="Account Active"
+              value={accountActiveDoctors}
+              iconClass="bg-emerald-500/10 text-emerald-400"
+            />
+
+            <StatCard
+              icon={<CheckCircle2 size={20} />}
+              label="Accepting Bookings"
+              value={acceptingBookingsDoctors}
               iconClass="bg-green-500/10 text-green-400"
             />
 
             <StatCard
               icon={<XCircle size={20} />}
-              label="Unavailable Doctors"
-              value={inactiveDoctors}
+              label="Deactivated"
+              value={deactivatedDoctors}
               iconClass="bg-red-500/10 text-red-400"
             />
           </div>
@@ -925,12 +1073,16 @@ export default function ManageDoctors() {
                   onEdit={() => startEditing(doctor)}
                   onToggle={async () => {
                     try {
+                      setStatusError("");
                       await toggleDoctorStatus(doctor.id);
                       await loadDoctors();
                     } catch (error) {
-                      console.error(error);
+                      console.error("Doctor availability toggle failed:", error?.response?.status || "request_error");
+                      setStatusError(extractApiErrorMessage(error, "Failed to update booking availability."));
                     }
                   }}
+                  onToggleActive={() => handleToggleActive(doctor)}
+                  onReviewAppointments={() => openReassignmentReview(doctor)}
                   onDelete={() => setDeleteDoctorId(doctor.id)}
                 />
               ))
@@ -979,6 +1131,152 @@ export default function ManageDoctors() {
                 <Button variant="destructive" onClick={handleDeleteDoctor}>
                   <Trash2 size={16} className="mr-2" />
                   Delete Doctor
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          {/* ================================================================
+              DEACTIVATE CONFIRMATION DIALOG (P3513-HIGH-01)
+          ================================================================ */}
+
+          <Dialog
+            open={!!deactivateDoctor}
+            onOpenChange={() => setDeactivateDoctor(null)}
+          >
+            <DialogContent className="border border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-white">
+              <DialogHeader>
+                <DialogTitle className="text-xl">Deactivate Doctor Account</DialogTitle>
+                <DialogDescription className="text-slate-500 dark:text-slate-400">
+                  Deactivate {deactivateDoctor?.fullName}? Bookings will be paused immediately and portal access revoked, while all historical records are preserved.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className="gap-2">
+                <Button variant="outline" onClick={() => setDeactivateDoctor(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => deactivateDoctor && executeSetDoctorActive(deactivateDoctor, false)}
+                >
+                  Confirm Deactivation
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          {/* ================================================================
+              APPOINTMENT REASSIGNMENT REVIEW DIALOG
+          ================================================================ */}
+
+          <Dialog
+            open={!!reassignDoctor}
+            onOpenChange={() => setReassignDoctor(null)}
+          >
+            <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto border border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-white">
+              <DialogHeader>
+                <DialogTitle className="text-xl">
+                  Upcoming Appointments — {reassignDoctor?.fullName}
+                </DialogTitle>
+                <DialogDescription className="text-slate-500 dark:text-slate-400">
+                  Review each appointment explicitly. Only future BOOKED appointments can be reassigned; all other statuses remain intact.
+                </DialogDescription>
+              </DialogHeader>
+
+              {reassignFeedback && (
+                <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-sm text-blue-700 dark:text-blue-300">
+                  {reassignFeedback}
+                </div>
+              )}
+
+              {loadingUpcoming ? (
+                <p className="py-6 text-center text-sm text-slate-500">Loading upcoming appointments...</p>
+              ) : upcomingItems.length === 0 ? (
+                <p className="py-6 text-center text-sm text-slate-500">No upcoming appointments assigned to this doctor.</p>
+              ) : (
+                <div className="space-y-4">
+                  {upcomingItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="font-semibold">
+                            {item.appointmentId} — {item.appointmentDate} at {item.slot}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Status: {item.status} | Consultation: {item.consultantType || "-"} | Specialty: {item.specialization || "-"}
+                          </p>
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                            item.eligibleForReassignment
+                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                              : "bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                          }`}
+                        >
+                          {item.eligibleForReassignment ? "Eligible" : "Cannot Reassign"}
+                        </span>
+                      </div>
+
+                      {!item.eligibleForReassignment ? (
+                        <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+                          {item.ineligibilityReason}
+                        </p>
+                      ) : (
+                        <div className="mt-3 space-y-2">
+                          <select
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+                            value={selectedTargets[item.id] || ""}
+                            onChange={(e) =>
+                              setSelectedTargets((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                          >
+                            <option value="">Select target doctor...</option>
+                            {(item.candidateDoctors || []).map((cand) => (
+                              <option key={cand.id} value={cand.id} disabled={!cand.slotFree}>
+                                {cand.fullName}
+                                {cand.specialization ? ` (${cand.specialization})` : ""}
+                                {cand.isAdmin ? " [Designated Admin]" : ""}
+                                {!cand.slotFree ? " — Slot occupied" : ""}
+                              </option>
+                            ))}
+                          </select>
+
+                          <Input
+                            placeholder="Optional reason for audit trail..."
+                            value={reassignReasons[item.id] || ""}
+                            onChange={(e) =>
+                              setReassignReasons((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                          />
+
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              disabled={submittingApptId === item.id || !selectedTargets[item.id]}
+                              onClick={() => handleConfirmReassign(item, false)}
+                            >
+                              Confirm Reassignment
+                            </Button>
+                            <Button
+                              variant="outline"
+                              disabled={submittingApptId === item.id}
+                              onClick={() => handleConfirmReassign(item, true)}
+                            >
+                              Leave for Admin Handling
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setReassignDoctor(null)}>
+                  Close
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -1153,7 +1451,8 @@ function FormField({
    DOCTOR CARD
 ========================================================================== */
 
-function DoctorCard({ doctor, getDoctorImage, onEdit, onToggle, onDelete }) {
+function DoctorCard({ doctor, getDoctorImage, onEdit, onToggle, onToggleActive, onReviewAppointments, onDelete }) {
+  const isAccountActive = doctor.active !== false;
   return (
     <div
       className="
@@ -1215,13 +1514,19 @@ function DoctorCard({ doctor, getDoctorImage, onEdit, onToggle, onDelete }) {
                 backdrop-blur-md
 
                 ${
-                  doctor.available
-                    ? "border-green-500/30 bg-green-500/15 text-green-400"
-                    : "border-red-500/30 bg-red-500/15 text-red-400"
+                  !isAccountActive
+                    ? "border-slate-500/40 bg-slate-500/20 text-slate-200"
+                    : doctor.available
+                      ? "border-green-500/30 bg-green-500/15 text-green-400"
+                      : "border-red-500/30 bg-red-500/15 text-red-400"
                 }
               `}
             >
-              {doctor.available ? "Available" : "Unavailable"}
+              {!isAccountActive
+                ? "Account Inactive"
+                : doctor.available
+                  ? "Accepting Bookings"
+                  : "Not Accepting"}
             </div>
           </div>
         </div>
@@ -1235,12 +1540,18 @@ function DoctorCard({ doctor, getDoctorImage, onEdit, onToggle, onDelete }) {
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Stethoscope size={18} className="text-green-400" />
 
                 <h3 className="text-xl font-bold sm:text-2xl">
                   {doctor.fullName}
                 </h3>
+
+                {doctor.isAdmin && (
+                  <span className="rounded-full border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-0.5 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
+                    Designated Admin
+                  </span>
+                )}
               </div>
 
               <p className="mt-1 text-sm font-medium text-green-400">
@@ -1330,6 +1641,7 @@ function DoctorCard({ doctor, getDoctorImage, onEdit, onToggle, onDelete }) {
             <Button
               variant="outline"
               onClick={onToggle}
+              disabled={!isAccountActive && !doctor.available}
               className="
                 h-10
                 rounded-xl
@@ -1345,14 +1657,36 @@ function DoctorCard({ doctor, getDoctorImage, onEdit, onToggle, onDelete }) {
               {doctor.available ? (
                 <>
                   <XCircle size={16} className="mr-2" />
-                  Disable
+                  Pause Bookings
                 </>
               ) : (
                 <>
                   <CheckCircle2 size={16} className="mr-2" />
-                  Enable
+                  Accept Bookings
                 </>
               )}
+            </Button>
+
+            <Button
+              variant="outline"
+              onClick={onToggleActive}
+              disabled={isAccountActive && Boolean(doctor.isAdmin)}
+              title={
+                isAccountActive && doctor.isAdmin
+                  ? "The designated admin doctor account cannot be deactivated."
+                  : undefined
+              }
+              className="h-10 rounded-xl border-amber-500/40 bg-transparent px-5 text-sm font-semibold text-amber-600 hover:bg-amber-500/10 disabled:opacity-50 dark:text-amber-300"
+            >
+              {isAccountActive ? "Deactivate Account" : "Reactivate Account"}
+            </Button>
+
+            <Button
+              variant="outline"
+              onClick={onReviewAppointments}
+              className="h-10 rounded-xl border-slate-300 bg-transparent px-5 text-sm font-semibold text-slate-900 hover:bg-slate-100 dark:border-slate-700 dark:text-white dark:hover:bg-slate-800"
+            >
+              Review Appointments
             </Button>
 
             <Button

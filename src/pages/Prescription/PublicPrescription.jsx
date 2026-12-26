@@ -4,6 +4,14 @@ import { useParams } from "react-router-dom";
 
 import { getPublicPrescription } from "@/services/prescriptionService";
 
+/**
+ * Legacy/alternative public prescription view component.
+ *
+ * Status note: Currently **unused** — `AppRoutes.jsx` routes
+ * `/prescription/view/:appointmentId` to `PublicPrescriptionView.jsx` instead.
+ *
+ * @returns {JSX.Element} Minimal printable prescription view.
+ */
 export default function PublicPrescription() {
   const { appointmentId } = useParams();
 
@@ -19,7 +27,7 @@ export default function PublicPrescription() {
 
       setData(result);
     } catch (error) {
-      console.log(error);
+      console.error("Failed to load prescription:", error?.response?.status || "request_error");
     }
   };
 

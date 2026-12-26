@@ -25,6 +25,19 @@ import {
   getCurrentDoctor,
 } from "@/services/doctorAuthService";
 
+/**
+ * Doctor's future appointments view (`/doctor/upcoming`).
+ *
+ * Calls `GET /api/doctor/appointments/upcoming/{doctorId}` (which returns
+ * `appointmentDate >= today` on the backend), then filters strictly client-side
+ * to dates **after** today (`appointmentDate > today`) while excluding `CANCELLED`
+ * appointments. Groups remaining rows chronologically by normalized `YYYY-MM-DD`
+ * date via `useMemo`.
+ *
+ * Note: Payment status highlight checks `"PAID"` while bookings store `"SUCCESS"`.
+ *
+ * @returns {JSX.Element} Date-grouped upcoming schedule inside `DoctorLayout`.
+ */
 export default function UpcomingAppointments() {
   const navigate = useNavigate();
 
@@ -44,6 +57,8 @@ export default function UpcomingAppointments() {
   // 2026-08-18
   // ============================================================
 
+  // Builds a local-timezone `YYYY-MM-DD` string so comparisons match backend date strings
+  // without UTC offset drift from `new Date().toISOString()`.
   const getTodayDateKey = () => {
     const today = new Date();
 
@@ -69,6 +84,7 @@ export default function UpcomingAppointments() {
   // 2026-08-19T10:30:00
   // ============================================================
 
+  // Extracts and validates only the `YYYY-MM-DD` portion so both ISO dates and timestamps compare cleanly.
   const normalizeDate = (dateValue) => {
     if (!dateValue) {
       return null;
@@ -95,6 +111,12 @@ export default function UpcomingAppointments() {
   // FETCH APPOINTMENTS
   // ============================================================
 
+  /**
+   * Fetches upcoming appointments from the backend (`appointmentDate >= today`),
+   * then narrows them client-side to *strictly future* dates (`appointmentDate > today`)
+   * excluding `CANCELLED` rows so today's queue stays isolated in `TodayAppointments`.
+   * Sorted lexicographically by normalized `YYYY-MM-DD` strings.
+   */
   const fetchAppointments = useCallback(
     async (isRefresh = false) => {
       if (!doctor?.doctorId) {
@@ -129,11 +151,6 @@ export default function UpcomingAppointments() {
         const today =
           getTodayDateKey();
 
-        console.log(
-          "Today:",
-          today
-        );
-
         // --------------------------------------------------------
         // FILTER ONLY FUTURE APPOINTMENTS
         //
@@ -158,13 +175,6 @@ export default function UpcomingAppointments() {
               if (!appointmentDate) {
                 return false;
               }
-
-              console.log(
-                "Appointment:",
-                appointment.id,
-                "Date:",
-                appointmentDate
-              );
 
               // --------------------------------------------------
               // STRICTLY GREATER THAN TODAY
@@ -224,18 +234,13 @@ export default function UpcomingAppointments() {
           }
         );
 
-        console.log(
-          "Upcoming appointments:",
-          futureAppointments
-        );
-
         setAppointments(
           futureAppointments
         );
       } catch (error) {
         console.error(
           "Failed to load upcoming appointments:",
-          error
+          error?.response?.status || "request_error"
         );
 
         setAppointments([]);
@@ -260,6 +265,8 @@ export default function UpcomingAppointments() {
   // GROUP APPOINTMENTS BY DATE
   // ============================================================
 
+  // Groups the sorted flat list into `[dateKey, appointments[]]` tuples via `useMemo`
+  // so the UI renders chronological date section headers without recomputing on unrelated renders.
   const groupedAppointments =
     useMemo(() => {
       const groups = {};
@@ -1182,6 +1189,7 @@ function EmptyState() {
    FORMAT DATE
 ============================================================ */
 
+/** Parses a `YYYY-MM-DD` key into a local `Date` (avoids UTC shift) and formats it in `en-IN`. */
 function formatAppointmentDate(
   date
 ) {
