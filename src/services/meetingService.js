@@ -123,6 +123,38 @@ export async function getAuthorizedMeetingLink(appointmentId, token) {
   return data;
 }
 
+/**
+ * Fetches live meeting status for an appointment without throwing on HTTP 409 (not ready yet).
+ * Omits Bearer headers when a patient capability `token` is provided.
+ * Never returns a raw unvalidated meeting URL.
+ */
+export async function fetchMeetingStatus(appointmentId, token) {
+  const query = token ? `?token=${encodeURIComponent(token)}` : "";
+  const headers = token ? {} : getAuthHeaders("any");
+  const response = await fetch(`${API_BASE}/${appointmentId}/meeting${query}`, {
+    headers,
+  });
+  if (response.status === 401 && !token) {
+    handleUnauthorizedStatus(401, "any");
+  }
+  if (!response.ok && response.status !== 409) {
+    return null;
+  }
+  const data = await response.json().catch(() => null);
+  if (!data || typeof data !== "object") {
+    return null;
+  }
+  const isReady =
+    String(data.meetingStatus || "").toUpperCase() === "READY" &&
+    isValidGoogleMeetUrl(data.meetingLink);
+  return {
+    appointmentId: data.appointmentId || null,
+    meetingProvider: data.meetingProvider || null,
+    meetingStatus: data.meetingStatus || "NOT_REQUIRED",
+    canJoinMeeting: isReady,
+  };
+}
+
 /** Admin-only idempotent retry (`POST /api/appointments/{id}/meeting/retry`). */
 export async function retryMeetingProvisioning(appointmentId) {
   const response = await fetch(`${API_BASE}/${appointmentId}/meeting/retry`, {

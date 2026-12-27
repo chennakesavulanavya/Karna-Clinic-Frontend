@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import MeetingStatusAction from "@/components/meeting/MeetingStatusAction";
 import ReportsViewerModal from "@/components/reports/ReportsViewerModal";
 import { useAppointment } from "@/hooks/useAppointment";
+import { fetchMeetingStatus } from "@/services/meetingService";
 
 /**
  * Appointment booking confirmation & printable receipt page (`/success/appointment`).
@@ -24,10 +25,68 @@ import { useAppointment } from "@/hooks/useAppointment";
  * @returns {JSX.Element} Printable confirmation receipt.
  */
 export default function AppointmentSuccess() {
-  const appointment = JSON.parse(localStorage.getItem("appointment") || "{}");
+  const [appointment, setAppointment] = useState(() =>
+    JSON.parse(localStorage.getItem("appointment") || "{}"),
+  );
   const { pendingReportFiles, setPendingReportFiles, clearPendingReportFiles } =
     useAppointment();
   const [showReports, setShowReports] = useState(false);
+
+  // Refresh live Google Meet status from backend so the confirmation page never stays
+  // stuck on the pre-payment NOT_REQUIRED snapshot saved before Meet provisioning ran.
+  useEffect(() => {
+    const id = appointment?.id;
+    const token = appointment?.meetingAccessToken;
+    const paymentStatus = String(appointment?.paymentStatus || "").toUpperCase();
+    const isPaid =
+      paymentStatus === "SUCCESS" ||
+      paymentStatus === "PAID" ||
+      paymentStatus === "NOT_REQUIRED";
+    const isCancelled = String(appointment?.status || "").toUpperCase() === "CANCELLED";
+    const alreadyReady =
+      String(appointment?.meetingStatus || "").toUpperCase() === "READY" &&
+      appointment?.canJoinMeeting === true;
+
+    if (!id || !token || !isPaid || isCancelled || alreadyReady) {
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const live = await fetchMeetingStatus(id, token);
+        if (cancelled || !live) return;
+        setAppointment((prev) => {
+          const updated = {
+            ...prev,
+            meetingProvider: live.meetingProvider || prev.meetingProvider,
+            meetingStatus: live.meetingStatus || prev.meetingStatus,
+            canJoinMeeting: live.canJoinMeeting === true,
+          };
+          delete updated.meetingLink;
+          try {
+            localStorage.setItem("appointment", JSON.stringify(updated));
+          } catch {
+            // Ignore storage quota errors
+          }
+          return updated;
+        });
+      } catch {
+        // Keep current status gracefully on transient fetch failure
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    appointment?.id,
+    appointment?.meetingAccessToken,
+    appointment?.paymentStatus,
+    appointment?.status,
+    appointment?.meetingStatus,
+    appointment?.canJoinMeeting,
+  ]);
 
   function formatAppointmentDate() {
     const rawDate = appointment?.appointmentDate;

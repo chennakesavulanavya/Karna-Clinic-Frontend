@@ -52,7 +52,9 @@ export default function MeetingStatusAction({
     allowRetry &&
     typeof onRetry === "function" &&
     !meta.canJoin &&
-    (meta.status === "FAILED" || meta.status === "PENDING");
+    (meta.status === "FAILED" ||
+      meta.status === "FAILED_PERMANENT" ||
+      meta.status === "PENDING");
 
   async function handleJoin() {
     if (!appointment?.id || joining) return;

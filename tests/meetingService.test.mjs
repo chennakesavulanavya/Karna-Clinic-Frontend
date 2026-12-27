@@ -232,6 +232,67 @@ describe("Google Meet frontend contract & Jitsi removal", () => {
     }
   });
 
+  it("fetchMeetingStatus handles 200 READY and 409 non-ready without sending Bearer for patient token", async () => {
+    const svc = await loadMeetingService();
+    const calls = [];
+    const originalFetch = globalThis.fetch;
+
+    try {
+      storage.setItem("adminToken", makeToken("admin:owner", "ADMIN"));
+
+      globalThis.fetch = async (url, init = {}) => {
+        calls.push({ url, init });
+        return {
+          ok: false,
+          status: 409,
+          json: async () => ({
+            appointmentId: "KC-PEND",
+            meetingProvider: "GOOGLE_MEET",
+            meetingStatus: "FAILED_PERMANENT",
+            meetingLink: null,
+          }),
+        };
+      };
+
+      const pending = await svc.fetchMeetingStatus(55, "cap.tok");
+      assert.equal(pending.meetingStatus, "FAILED_PERMANENT");
+      assert.equal(pending.canJoinMeeting, false);
+      assert.deepEqual(calls[0].init.headers, {});
+
+      globalThis.fetch = async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          appointmentId: "KC-PEND",
+          meetingProvider: "GOOGLE_MEET",
+          meetingStatus: "READY",
+          meetingLink: "https://meet.google.com/abc-defg-hij",
+        }),
+      });
+
+      const ready = await svc.fetchMeetingStatus(55, "cap.tok");
+      assert.equal(ready.meetingStatus, "READY");
+      assert.equal(ready.canJoinMeeting, true);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("allows admin retry on FAILED_PERMANENT and refreshes status on AppointmentSuccess", () => {
+    const actionSrc = fs.readFileSync(
+      path.resolve("src/components/meeting/MeetingStatusAction.jsx"),
+      "utf8",
+    );
+    assert.match(actionSrc, /meta\.status === "FAILED_PERMANENT"/);
+
+    const successSrc = fs.readFileSync(
+      path.resolve("src/pages/Success/AppointmentSuccess.jsx"),
+      "utf8",
+    );
+    assert.match(successSrc, /fetchMeetingStatus\(/);
+    assert.match(successSrc, /delete updated\.meetingLink/);
+  });
+
   it("contains zero Jitsi references across frontend src/ files", () => {
     const srcFiles = walkFiles(path.resolve("src"));
     const matches = [];
